@@ -15,7 +15,7 @@ jobs:
       DISCORD_CLIENT_SECRET: ${{ secrets.DISCORD_CLIENT_SECRET }}
       DISCORD_CLIENT_ID: ${{ vars.DISCORD_CLIENT_ID }}
       GUILD_ID: ${{ vars.GUILD_ID }}
-      ADMIN_ROLE_IDS: ${{ vars.ADMIN_ROLE_IDS }}
+      ADMIN_ROLE_IDS: ${{ secrets.ADMIN_ROLE_IDS }}
       BASE_URL: ${{ vars.BASE_URL }}
     steps:
       - uses: actions/checkout@v4
