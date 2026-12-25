@@ -8,7 +8,7 @@ directory = "./public"
 [[d1_databases]]
 binding = "DB"
 database_name = "eelam"
-database_id = "PASTE_DATABASE_ID"
+database_id = "a69b6421-0f03-49ec-baf8-a621424ee3ca"
 
 [vars]
 DISCORD_CLIENT_ID = ""
