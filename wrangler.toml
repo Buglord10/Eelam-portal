@@ -1,0 +1,17 @@
+name = "portal"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+
+[assets]
+directory = "./public"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "eelam"
+database_id = "PASTE_DATABASE_ID"
+
+[vars]
+DISCORD_CLIENT_ID = ""
+GUILD_ID = ""
+ADMIN_ROLE_IDS = ""          # role IDs separated by commas
+BASE_URL = "https://portal.YOUR-SUBDOMAIN.workers.dev"

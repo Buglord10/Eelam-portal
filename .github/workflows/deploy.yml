@@ -1,0 +1,48 @@
+name: Deploy portal
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency: deploy
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      DISCORD_CLIENT_SECRET: ${{ secrets.DISCORD_CLIENT_SECRET }}
+      DISCORD_CLIENT_ID: ${{ vars.DISCORD_CLIENT_ID }}
+      GUILD_ID: ${{ vars.GUILD_ID }}
+      ADMIN_ROLE_IDS: ${{ vars.ADMIN_ROLE_IDS }}
+      BASE_URL: ${{ vars.BASE_URL }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check settings
+        run: |
+          for n in CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID DISCORD_CLIENT_SECRET DISCORD_CLIENT_ID GUILD_ID ADMIN_ROLE_IDS BASE_URL; do
+            if [ -z "${!n}" ]; then echo "::error::Add $n under Settings > Secrets and variables > Actions"; exit 1; fi
+          done
+      - name: Find or create the database
+        run: |
+          find_id() { npx --yes wrangler@4 d1 list --json | node -e 'const d=JSON.parse(require("fs").readFileSync(0));console.log((d.find(x=>x.name==="eelam")||{}).uuid||"")'; }
+          ID=$(find_id)
+          if [ -z "$ID" ]; then npx --yes wrangler@4 d1 create eelam; ID=$(find_id); fi
+          test -n "$ID"
+          echo "DB_ID=$ID" >> "$GITHUB_ENV"
+      - name: Fill in the configuration
+        run: |
+          node -e '
+          const fs=require("fs");let t=fs.readFileSync("wrangler.toml","utf8").replace("PASTE_DATABASE_ID",process.env.DB_ID);
+          t=t.slice(0,t.indexOf("[vars]"))+"[vars]\n"+["DISCORD_CLIENT_ID","GUILD_ID","ADMIN_ROLE_IDS","BASE_URL"].map(k=>k+" = "+JSON.stringify(process.env[k].trim())).join("\n")+"\n";
+          fs.writeFileSync("wrangler.toml",t)'
+      - name: Set up tables
+        run: npx --yes wrangler@4 d1 execute eelam --remote --yes --file=schema.sql
+      - name: Deploy
+        run: npx --yes wrangler@4 deploy
+      - name: Store the Discord secret
+        run: printf '%s' "$DISCORD_CLIENT_SECRET" | npx --yes wrangler@4 secret put DISCORD_CLIENT_SECRET
