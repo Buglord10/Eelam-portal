@@ -34,15 +34,12 @@ jobs:
           if [ -z "$ID" ]; then npx --yes wrangler@4 d1 create eelam; ID=$(find_id); fi
           test -n "$ID"
           echo "DB_ID=$ID" >> "$GITHUB_ENV"
-      - name: Fill in the configuration
-        run: |
-          node -e '
-          const fs=require("fs");let t=fs.readFileSync("wrangler.toml","utf8").replace("PASTE_DATABASE_ID",process.env.DB_ID);
-          t=t.slice(0,t.indexOf("[vars]"))+"[vars]\n"+["DISCORD_CLIENT_ID","GUILD_ID","ADMIN_ROLE_IDS","BASE_URL"].map(k=>k+" = "+JSON.stringify(process.env[k].trim())).join("\n")+"\n";
-          fs.writeFileSync("wrangler.toml",t)'
       - name: Set up tables
         run: npx --yes wrangler@4 d1 execute eelam --remote --yes --file=schema.sql
       - name: Deploy
         run: npx --yes wrangler@4 deploy
-      - name: Store the Discord secret
-        run: printf '%s' "$DISCORD_CLIENT_SECRET" | npx --yes wrangler@4 secret put DISCORD_CLIENT_SECRET
+      - name: Store runtime configuration
+        run: |
+          for n in DISCORD_CLIENT_ID GUILD_ID ADMIN_ROLE_IDS BASE_URL DISCORD_CLIENT_SECRET; do
+            printf '%s' "${!n}" | npx --yes wrangler@4 secret put "$n"
+          done
