@@ -9,9 +9,3 @@ directory = "./public"
 binding = "DB"
 database_name = "eelam"
 database_id = "a69b6421-0f03-49ec-baf8-a621424ee3ca"
-
-[vars]
-DISCORD_CLIENT_ID = ""
-GUILD_ID = ""
-ADMIN_ROLE_IDS = ""          # role IDs separated by commas
-BASE_URL = "https://portal.eelam-gov.workers.dev/"
