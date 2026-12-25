@@ -5,7 +5,7 @@ const text=(v,max=600)=>{if(typeof v!=='string'||!v.trim()||v.length>max)throw E
 const ua=base=>`DiscordBot (${base}, 1.0)`;
 
 export default{async fetch(q,env){try{
- const BASE=env.BASE_URL.replace(/\/$/,''),DB=env.DB,u=new URL(q.url),p=u.pathname;
+ const baseUrl=new URL(env.BASE_URL);baseUrl.hostname=baseUrl.hostname.toLowerCase();const BASE=baseUrl.origin,DB=env.DB,u=new URL(q.url),p=u.pathname;
  const c=Object.fromEntries((q.headers.get('cookie')||'').split(';').map(x=>x.trim().split('=')));
  const cookie=(n,v,age)=>`${n}=${v}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${age}`;
  const go=(to,set)=>new Response(null,{status:302,headers:{Location:to,'Set-Cookie':set}});
