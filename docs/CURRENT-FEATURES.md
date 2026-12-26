@@ -4,14 +4,15 @@ This note lists what the Kingdom of Eelam portal does today. It describes the co
 
 ## Stack and layout
 
-- `public/` — static single-page site (`index.html`, `style.css`, `gov.js`, `services.js`, `law.js`, `election.js`). It talks to the Worker through `/api/*` JSON calls.
+- `public/` — static single-page site (`index.html`, `style.css`, `gov.js`, `services.js`, `law.js`, `election.js`, plus the tourism section in `tourism.js`, `tourism.css`, `format.js` and the logos in `public/tourism/`). It talks to the Worker through `/api/*` JSON calls.
 - `worker.js` — Cloudflare Worker. It serves the static files, handles Discord OAuth sign-in, and routes API calls to:
   - `records.js` — business registration, land/building permits, police reports.
   - `law.js` — Royal Decrees, Bills, Acts, petitions.
   - `election.js` — elections, ballots, counting, challenges.
   - `bot.js` — Discord bot roles (create roles, sync roles, appoint/remove officers).
   - `files.js` — PDF/DOCX upload and download on the `FILES` KV bucket.
-- `schema.sql` — D1 tables: `apps`, `logins`, `settings`, `news`, `audit`, `records`, `docs`, `marks`, `talk`, `voters`, `ballots`, `granted`, `newsfiles` (plus a legacy `sessions` table).
+  - `tourism.js` — Experience Eelam places, images and editing routes (`/api/tourism`, `/api/tourism/image`, `/api/tourism/save`, `/api/tourism/delete`).
+- `schema.sql` — D1 tables: `apps`, `logins`, `settings`, `news`, `audit`, `records`, `docs`, `marks`, `talk`, `voters`, `ballots`, `granted`, `newsfiles`, `sites` (plus a legacy `sessions` table).
 - `.github/workflows/deploy.yml` — GitHub Actions deploy to Cloudflare on push to `main` or manual run.
 - `wrangler.toml` — Worker name `portal`, D1 binding `DB`, KV binding `FILES`, daily cron at 03:17 UTC (runs role sync).
 
@@ -31,8 +32,12 @@ This note lists what the Kingdom of Eelam portal does today. It describes the co
   - Land claim or building permit (Planning desk). A plot within 300 m of Colombo Castle needs the King's consent.
   - Police report (Police desk).
   - Each has its own statuses, reply/appeal within 14 days, and department officer desks (`/api/records?desk=1`).
-- **News**: admins publish announcements (with optional PDF/DOCX file or HTTPS link). Public `/api/public` returns the latest 20. News can be switched off in settings.
-- **Tourism**: static "Visit Eelam" list (castle, waterfront, museum, stadium).
+- **News**: admins publish announcements (with optional PDF/DOCX file or HTTPS link). Public `/api/public` returns the latest 20. News can be switched off in settings. News bodies use the shared Discord-style formatter.
+- **Experience Eelam (tourism)**: a separate branded section reached from Services → Experience Eelam, controlled by the `features.tourism` toggle.
+  - Its own header with the Experience Eelam wordmark (light and dark versions swap with the colour theme), its own teal/sand/gold palette and dark mode, and a "Back to Eelam-Gov" button on every screen.
+  - Hash routes: `#/tourism` (home and place cards), `#/tourism/<slug>` (one page per place with cover, summary, formatted description and gallery), with browser back support and a "Place not found" page for unknown slugs.
+  - Places live in the D1 `sites` table (created automatically on first use, seeded with the four former static places). Each place has name, optional region/tag, one-line summary, description, cover image and up to 12 gallery images.
+  - The King, or a Discord server administrator, can add, edit and delete places inside the section. Images are JPEG, PNG or WebP up to 5 MB, stored in the `FILES` KV bucket and served publicly from `/api/tourism/image/<id>`. Deleting a place removes its record and its images. Changes are written to the audit log.
 - **Parliament and laws**:
   - Royal Decrees issued by the King.
   - Bills introduced by Members of Parliament or the King: public comment (citizen and MP), debate, amendments with attachments, voting with quorum, then royal approval/return/decline. Enacted Acts get numbered in the official register.
@@ -47,6 +52,7 @@ This note lists what the Kingdom of Eelam portal does today. It describes the co
 ## Limits and rules in the code
 
 - Max five open applications of a visa type per user; max five open records per service kind; max two open petitions; max 20 Bill comments per user.
-- Uploads: PDF or DOCX, max 10 MB.
-- POST requests must come from the site's own origin. JSON bodies capped (10000 or 12000 chars depending on route).
+- Uploads: PDF or DOCX, max 10 MB. Tourism images: JPEG, PNG or WebP, max 5 MB each, up to 12 gallery images per place.
+- **Discord-style formatting** (`public/format.js`): used for place descriptions and news bodies. Supports `**bold**`, `*italic*`, `__underline__`, `~~strikethrough~~`, `` `code` ``, code blocks, `> quotes`, `- ` bullet lists, `#`/`##`/`###` headings, `[label](https://link)` links and line breaks. It builds DOM text nodes (no raw HTML) and only accepts http(s) links.
+- POST requests must come from the site's own origin. JSON bodies capped (10000 chars for most routes, 40000 for tourism edits).
 - All feature areas can be turned on or off in settings.
