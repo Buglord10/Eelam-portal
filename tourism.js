@@ -11,9 +11,10 @@ const SEEDS=[
 ];
 function ensure(DB){
  if(!ready.has(DB))ready.set(DB,(async()=>{
+  const had=await DB.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='sites'").first();
   await DB.prepare('CREATE TABLE IF NOT EXISTS sites(id INTEGER PRIMARY KEY AUTOINCREMENT, slug TEXT UNIQUE, name TEXT, region TEXT, summary TEXT, body TEXT, cover TEXT, images TEXT, at INTEGER, by TEXT)').run();
-  const{n}=await DB.prepare('SELECT COUNT(*) AS n FROM sites').first();
-  if(!n){const now=Date.now();for(let i=0;i<SEEDS.length;i++){const[s,name,region,summary,body]=SEEDS[i];
+  const seeded=had&&await DB.prepare("SELECT seq FROM sqlite_sequence WHERE name='sites'").first();
+  if(!seeded){const now=Date.now();for(let i=0;i<SEEDS.length;i++){const[s,name,region,summary,body]=SEEDS[i];
    await DB.prepare('INSERT OR IGNORE INTO sites(slug,name,region,summary,body,cover,images,at,by) VALUES(?,?,?,?,?,?,?,?,?)').bind(s,name,region,summary,body,'','[]',now-i,'Eelam Government').run()}}
  })().catch(e=>{ready.delete(DB);throw e}));
  return ready.get(DB);
