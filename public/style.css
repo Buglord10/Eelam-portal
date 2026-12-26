@@ -287,14 +287,13 @@ video{width:100%;border-radius:12px;border:1px solid var(--line);background:#000
 /* Nested items */
 .item .item{box-shadow:none;background:var(--ivory);margin:10px 0;padding:14px 16px}
 
-/* Footer line */
+/* Footer band */
 main::after{
-  content:"Government of the Kingdom of Eelam \00B7 Official public services portal";
-  display:block;margin-top:36px;padding:16px 18px;
-  background:var(--green-deep);color:rgba(251,248,241,.8);
+  content:"Government of the Kingdom of Eelam \00B7\00A0 Official public services portal";
+  display:block;margin:40px calc(50% - 50vw) 0;padding:22px 20px;
+  background:var(--green-deep);color:rgba(251,248,241,.82);
   border-top:3px solid var(--gold);
-  border-radius:10px;
-  font-size:12px;letter-spacing:.02em;text-align:center;
+  font-size:12.5px;letter-spacing:.02em;text-align:center;
   white-space:pre-wrap;
 }
 
