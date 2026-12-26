@@ -6,7 +6,7 @@ pages.elections=async function(){const r=await call('/api/election');
   r.officer&&!r.items.some(d=>d.status!=='Certified')&&el('details',{className:'item'},el('summary',{},'Call an election'),tl,nl,cl,vl,el('div',{className:'row'},button('Publish notice',()=>vote('call',{title:t.value,nominations:+n.value,campaign:+c.value,voting:+v.value}),'go'))),
   ...(r.items.length?r.items.map(d=>{const code=d.code,statement=el('textarea',{placeholder:'Your statement to voters','aria-label':'Statement',rows:3}),reason=el('textarea',{placeholder:'Reason for challenge','aria-label':'Challenge'}),picks=[];
    const step={Nominations:0,Campaign:1,Voting:2}[d.status],voting=d.status==='Voting'&&r.citizen&&!d.voted;
-   return el('div',{className:'item'},el('strong',{},d.title),el('div',{className:'code'},d.status),el('div',{className:'mu'},`${d.seats} seats, ${d.turnout} have voted`+(step!==undefined?`. This stage runs until at least ${day(d.since+d.days[step]*864e5)}`:'')),
+   return el('div',{className:'item'},el('strong',{},d.title),pill(d.status),el('div',{className:'mu'},`${d.seats} seats, ${d.turnout} have voted`+(step!==undefined?`. This stage runs until at least ${day(d.since+d.days[step]*864e5)}`:'')),
     voting&&el('p',{},'Tick everyone you are happy to see elected. You cannot change your vote.'),
     ...d.candidates.map(x=>{const box=voting&&el('input',{type:'checkbox'});if(box)picks.push([x.id,box]);return el('div',{},el('label',{},box,x.name),el('div',{className:'mu'},x.statement))}),
     voting&&el('div',{className:'row'},button('Cast my vote',()=>vote('vote',{code,choices:picks.filter(p=>p[1].checked).map(p=>p[0])}),'go')),

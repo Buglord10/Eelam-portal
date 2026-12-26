@@ -3,7 +3,7 @@ const R={business:{label:'Register a business',dept:'revenue',feature:'business'
  report:{label:'Police report',dept:'police',feature:'police',statuses:['Under investigation','Resolved','Closed, no action','More information needed'],fields:{title:'Short title',place:'Where it happened',detail:'What happened, when, and any evidence links'}}};
 const name=f=>Array.isArray(f)?f[0]:f;
 const choose=(label,opts,on)=>el('select',{'aria-label':label,onchange:e=>on(e.target.value)},...opts.map(([v,l])=>el('option',{value:v},l)));
-function item(a){return el('div',{className:'item'},el('div',{className:'code'},a.code),el('div',{},a.fields.title),el('strong',{},a.status),el('div',{className:'mu'},`${R[a.kind].label}, sent ${day(a.sent)}`),a.note&&el('div',{},'Officer: '+a.note))}
+function item(a){return el('div',{className:'item'},el('div',{className:'code'},a.code),el('div',{},a.fields.title),el('div',{className:'status-line'},pill(a.status)),el('div',{className:'mu'},`${R[a.kind].label}, sent ${day(a.sent)}`),a.note&&el('div',{},'Officer: '+a.note))}
 pages.services=async function(){const open=Object.entries(R).filter(([,k])=>pub.features[k.feature]),mine=await call('/api/records'),holder=el('div');
  const form=kind=>{if(!R[kind])return;const f=el('form',{},...Object.entries(R[kind].fields).map(([n,l])=>Array.isArray(l)?el('label',{},l[0],el('select',{name:n},...l.slice(1).map(o=>el('option',{value:o},o)))):field(l,n,n==='detail')),el('div',{className:'row'},el('button',{className:'go'},'Submit')));
   f.querySelectorAll('[name=detail]').forEach(e=>e.maxLength=1500);
