@@ -1,3 +1,4 @@
+import{sync}from'./bot.js';
 const DAY=864e5,hex=()=>[...crypto.getRandomValues(new Uint8Array(12))].map(x=>x.toString(16).padStart(2,'0')).join('');
 const CIT="FROM apps WHERE json_extract(data,'$.type')='citizen' AND json_extract(data,'$.status')='Approved'";
 export async function election({p,q,s,DB,cfg,has,king,send,text,log,notify,env,BASE}){
@@ -42,9 +43,11 @@ export async function election({p,q,s,DB,cfg,has,king,send,text,log,notify,env,B
    d.result.forEach((r,n)=>r.outcome=tied&&r.votes===cut?'Tied':n<d.seats?'Elected':'Not elected')}
   await save(d);await announce(d,d.status==='Counting'?'voting has closed':d.status.toLowerCase()+' has begun');return send(200,{})}
  if(act==='certify'){if(d.status!=='Counting')throw Error('Not ready');if(d.challenges.some(c=>!c.answer))throw Error('Answer every challenge first');
-  d.status='Certified';await save(d);await announce(d,'result certified and sent to the King');return send(200,{})}
+  d.status='Certified';await save(d);
+  const m=d.runoff?await one("SELECT v FROM settings WHERE k='mps'"):null,mps=[...(m?JSON.parse(m.v):[]),...d.result.filter(r=>r.outcome==='Elected').map(r=>r.id)];
+  await DB.prepare("INSERT OR REPLACE INTO settings VALUES('mps',?)").bind(JSON.stringify(mps)).run();await sync(env,cfg).catch(()=>{});await announce(d,'result certified and sent to the King');return send(200,{})}
  if(act==='runoff'){const tied=(d.result||[]).filter(r=>r.outcome==='Tied');if(d.status!=='Certified'||!tied.length||d.ranoff)return deny();
-  const n={code:'EE-ELE-'+hex().slice(0,6).toUpperCase(),title:d.title+' run-off',at:now,since:now,status:'Voting',days:[0,0,d.days[2]],seats:d.seats-d.result.filter(r=>r.outcome==='Elected').length,challenges:[]};
+  const n={code:'EE-ELE-'+hex().slice(0,6).toUpperCase(),title:d.title+' run-off',runoff:true,at:now,since:now,status:'Voting',days:[0,0,d.days[2]],seats:d.seats-d.result.filter(r=>r.outcome==='Elected').length,challenges:[]};
   d.ranoff=true;await save(d);await save(n);
   for(const t of tied)await DB.prepare('INSERT INTO marks SELECT ?,who,name,value FROM marks WHERE code=? AND who=?').bind(n.code,d.code,t.id).run();
   await announce(n,'run-off voting is open');return send(200,{})}

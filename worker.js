@@ -1,20 +1,22 @@
 import{records,KINDS}from'./records.js';
 import{law}from'./law.js';
 import{election}from'./election.js';
+import{bot,sync}from'./bot.js';
 const T={visitor:['VIS',14],business:['VIS',30],diplomatic:['VIS',180],work:['WRK',90],resident:['RES',90],citizen:['CIT',0]};
 const hex=n=>[...crypto.getRandomValues(new Uint8Array(n))].map(x=>x.toString(16).padStart(2,'0')).join('');
 const send=(code,body)=>Response.json(body,{status:code,headers:{'Cache-Control':'no-store'}});
 const text=(v,max=600)=>{if(typeof v!=='string'||!v.trim()||v.length>max)throw Error('Fill in every field');return v.trim()};
 const ua=base=>`DiscordBot (${base}, 1.0)`;
 
-const DEPTS=['king','immigration','revenue','planning','police','electoral','parliament'],FEATURES=['applications','idcards','news','tourism','business','permits','police','parliament','petitions','elections'];
+const DEPTS=['citizen','resident','king','immigration','revenue','planning','police','electoral','parliament'],FEATURES=['applications','idcards','news','tourism','business','permits','police','parliament','petitions','elections'];
 async function config(env){const{results}=await env.DB.prepare('SELECT k,v FROM settings').all(),s=Object.fromEntries(results.map(x=>[x.k,JSON.parse(x.v)]));
  return{guild:s.guild||env.GUILD_ID,roles:{immigration:env.ADMIN_ROLE_IDS||'',...s.roles},features:{applications:true,idcards:true,news:true,tourism:true,business:true,permits:true,police:true,parliament:true,petitions:true,elections:true,...s.features},webhook:s.webhook||'',quorum:3,commentDays:5,voteHours:24,...s.rules}}
 const notify=(cfg,content)=>cfg.webhook?fetch(cfg.webhook,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({content,allowed_mentions:{parse:[]}})}).catch(()=>{}):null;
 const log=(env,who,action)=>env.DB.prepare('INSERT INTO audit(at,who,action) VALUES(?,?,?)').bind(Date.now(),who,action).run();
 const manages=async(api,token,guild)=>{const r=await api('/users/@me/guilds',token);if(!r.ok)return false;const g=(await r.json()).find(x=>x.id===guild);return!!g&&(g.owner||(BigInt(g.permissions)&8n)===8n)};
 
-export default{async fetch(q,env){try{
+export default{async scheduled(e,env,ctx){ctx.waitUntil(config(env).then(cfg=>sync(env,cfg)))},
+async fetch(q,env){try{
  const baseUrl=new URL(env.BASE_URL);baseUrl.hostname=baseUrl.hostname.toLowerCase();const BASE=baseUrl.origin,DB=env.DB,u=new URL(q.url),p=u.pathname;
  const c=Object.fromEntries((q.headers.get('cookie')||'').split(';').map(x=>x.trim().split('=')));
  const cookie=(n,v,age)=>`${n}=${v}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${age}`;
@@ -61,6 +63,7 @@ export default{async fetch(q,env){try{
  if(q.method!=='POST')return send(404,{error:'Not found'});
  const raw=await q.text();if(raw.length>10000)throw Error('Too long');const b=JSON.parse(raw);
  const put=(k,v)=>DB.prepare('INSERT OR REPLACE INTO settings VALUES(?,?)').bind(k,JSON.stringify(v)).run();
+ if(p.startsWith('/api/bot/'))return await bot({p,b,s,DB,env,cfg,king,manage,send,log});
  if(p.startsWith('/api/records'))return await records({p,q,u,b,s,DB,cfg,has,king,send,text,log,notify,env});
  if(p==='/api/settings'){if(!manage)return send(403,{error:'Server administrators only'});
   const guild=String(b.guild).trim();if(!/^\d{15,22}$/.test(guild))throw Error('Server ID should be a long number');
@@ -96,6 +99,6 @@ export default{async fetch(q,env){try{
   if(!['Approved','Refused','More information needed'].includes(b.status))throw Error('Unknown decision');
   const note=b.status==='Approved'?String(b.note||'').slice(0,600):text(b.note),days=T[a.type][1];
   Object.assign(a,{status:b.status,note,decidedAt:Date.now(),decidedBy:s.id,expires:b.status==='Approved'&&days?Date.now()+days*864e5:0});
-  a.history.push({at:a.decidedAt,by:s.name,action:b.status});await save();await log(env,s.name,b.status+': '+a.code);await notify(cfg,'Application '+a.code+': '+b.status);return send(200,{})}
+  a.history.push({at:a.decidedAt,by:s.name,action:b.status});await save();await log(env,s.name,b.status+': '+a.code);await notify(cfg,'Application '+a.code+': '+b.status);await sync(env,cfg).catch(()=>{});return send(200,{})}
  return send(404,{error:'Not found'});
 }catch(e){console.error(e);return send(400,{error:e.message})}}};

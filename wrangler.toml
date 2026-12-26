@@ -9,3 +9,6 @@ directory = "./public"
 binding = "DB"
 database_name = "eelam"
 database_id = "a69b6421-0f03-49ec-baf8-a621424ee3ca"
+
+[triggers]
+crons = ["17 3 * * *"]
