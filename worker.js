@@ -103,8 +103,8 @@ async fetch(q,env){try{
   const review=a.status==='Refused'&&Date.now()<a.decidedAt+14*864e5;if(!review&&a.status!=='More information needed')throw Error('A reply is not open');
   a.reply=text(b.reply);a.status=review?'Review requested':'Received';a.replied=Date.now();a.history.push({at:a.replied,by:s.name,action:review?'Review requested':'Replied'});await save();return send(200,{})}
  if(p==='/api/decide'){if(!admin)return send(403,{error:'Officers only'});
-  if(a.who===s.id)throw Error('You cannot decide your own application');
-  if(a.status==='Review requested'&&a.decidedBy===s.id)throw Error('A different officer must decide a review');
+  if(a.who===s.id&&!king)throw Error('You cannot decide your own application');
+  if(a.status==='Review requested'&&a.decidedBy===s.id&&!king)throw Error('A different officer must decide a review');
   if(!['Approved','Refused','More information needed'].includes(b.status))throw Error('Unknown decision');
   const note=b.status==='Approved'?String(b.note||'').slice(0,600):text(b.note),days=T[a.type][1];
   Object.assign(a,{status:b.status,note,decidedAt:Date.now(),decidedBy:s.id,expires:b.status==='Approved'&&days?Date.now()+days*864e5:0});
