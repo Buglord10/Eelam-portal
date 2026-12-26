@@ -3,6 +3,7 @@ import{law}from'./law.js';
 import{election}from'./election.js';
 import{bot,sync}from'./bot.js';
 import{upload,download,attachment}from'./files.js';
+import{tourismList,tourismImage,tourismPost}from'./tourism.js';
 const T={visitor:['VIS',14],business:['VIS',30],diplomatic:['VIS',180],work:['WRK',90],resident:['RES',90],citizen:['CIT',0]};
 const hex=n=>[...crypto.getRandomValues(new Uint8Array(n))].map(x=>x.toString(16).padStart(2,'0')).join('');
 const send=(code,body)=>Response.json(body,{status:code,headers:{'Cache-Control':'no-store'}});
@@ -35,6 +36,7 @@ async fetch(q,env){try{
   return go(BASE+'/',cookie('sid',sid,43200))}
 
  if(p.startsWith('/api/file/'))return await download(env,p.slice(10));
+ if(p.startsWith('/api/tourism/image/'))return await tourismImage(env,p.slice(19),send);
  const cfg=await config(env);
  const s=await DB.prepare('SELECT * FROM logins WHERE sid=? AND until>?').bind(c.sid||'',Date.now()).first();
  if(s&&Date.now()-s.checked>60000){const r=await api(`/users/@me/guilds/${cfg.guild}/member`,s.token);
@@ -43,6 +45,7 @@ async fetch(q,env){try{
  const has=d=>!!s&&JSON.parse(s.roles).some(id=>(cfg.roles[d]||'').split(',').map(x=>x.trim()).includes(id));
  const king=has('king'),admin=king||has('immigration'),manage=king||(!!s&&!!s.manage);
 
+ if(p==='/api/tourism'&&q.method==='GET')return await tourismList({u,DB,cfg,send});
  if(p==='/api/public'){const news=cfg.features.news?(await DB.prepare('SELECT news.*,f.file,f.name,f.link FROM news LEFT JOIN newsfiles f ON f.news=news.id ORDER BY at DESC LIMIT 20').all()).results:[];return send(200,{news,features:cfg.features})}
  if(p==='/api/check'){const full=String(u.searchParams.get('code')).toUpperCase().trim(),passport=full.endsWith('-P'),code=passport?full.slice(0,-2):full;
   const row=await DB.prepare('SELECT data FROM apps WHERE code=?').bind(code).first(),a=row&&JSON.parse(row.data);
@@ -54,6 +57,7 @@ async fetch(q,env){try{
  if(p==='/api/law'||p.startsWith('/api/law/'))return await law({p,q,u,s,DB,cfg,has,king,send,text,log,notify,env,BASE});
  if(!s)return send(401,{error:'Sign in first'});
  if(q.method==='POST'&&q.headers.get('origin')!==new URL(BASE).origin)return send(403,{error:'Blocked'});
+ if(p.startsWith('/api/tourism/'))return await tourismPost({p,q,u,env,s,DB,cfg,king,manage,send,log});
 
  if(p==='/api/me')return send(200,{id:s.id,name:s.name,admin,king,manage,desks:['revenue','planning','police'].filter(d=>king||has(d))});
  if(p==='/api/audit'){if(!manage&&!king)return send(403,{error:'Not allowed'});return send(200,(await DB.prepare('SELECT * FROM audit ORDER BY id DESC LIMIT 200').all()).results)}

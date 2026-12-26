@@ -1,4 +1,5 @@
 let pub={news:[],features:{}},cam;
+if(document.readyState==='loading')document.write('<link rel="stylesheet" href="/tourism.css"><script src="/format.js"><\/script><script src="/tourism.js"><\/script>');
 const head=(id,title,...k)=>$(id).replaceChildren(el('h2',{},title),...k.filter(x=>x!=null&&x!==false));
 function pill(s){const k=String(s),g=['Approved','Registered','Resolved','Enacted','Certified'],r=['Refused','Rejected','Declined','Closed, no action','Not elected','Expired'],o=['Received','More information needed','Review requested','Under investigation','First reading','Debate','Voting','Awaiting royal approval','Before Parliament','Counting','Nominations','Campaign'];
  return el('span',{className:'pill '+(g.includes(k)?'pill-green':r.includes(k)?'pill-red':o.includes(k)?'pill-orange':'pill-gold')},k)}
@@ -22,8 +23,8 @@ const pages={
 home(){const jump=k=>{tab=k;say('');draw();scrollTo(0,0)};
  const quick=el('div',{className:'quick'},el('button',{type:'button',className:'go',onclick:()=>me?jump('apply'):location.href='/login'},el('span',{className:'q-main'},'Apply'),el('span',{className:'q-sub'},'Visa, residence or citizenship')),el('button',{type:'button',className:'ghost',onclick:()=>me?jump('mine'):location.href='/login'},el('span',{className:'q-main'},'Track'),el('span',{className:'q-sub'},'Status of your applications')));
  const banner=el('div',{className:'banner'},el('div',{className:'stripe','aria-hidden':'true'},el('span',{className:'s1'}),el('span',{className:'s2'}),el('span',{className:'s3'}),el('span',{className:'s4'})),el('div',{className:'banner-body'},el('p',{className:'welcome'},'Welcome to the Government portal of the Kingdom of Eelam'),quick));
- $('home').replaceChildren(banner,el('h2',{},'Government news'),...(pub.features.news&&pub.news.length?pub.news.map(n=>el('div',{className:'item'},el('strong',{},n.title),el('div',{className:'mu'},day(n.at)),el('div',{style:'white-space:pre-wrap'},n.body),attached(n))):[el('p',{},'No news has been published yet.')]))},
-tourism(){head('tourism','Visit Eelam',...[['Colombo Castle','The national landmark at the heart of the capital.'],['Waterfront and Marina','Planned promenade, lighthouse and hotel.'],['National Museum and Gallery','Planned home of the nation’s story.'],['National Stadium','Planned venue for the National Games.']].map(([a,b])=>el('div',{className:'item'},el('strong',{},a),el('div',{},b))))},
+ $('home').replaceChildren(banner,el('h2',{},'Government news'),...(pub.features.news&&pub.news.length?pub.news.map(n=>el('div',{className:'item'},el('strong',{},n.title),el('div',{className:'mu'},day(n.at)),el('div',{className:'fmt'},window.formatText?formatText(n.body):n.body),attached(n))):[el('p',{},'No news has been published yet.')]))},
+tourism(){location.hash='#/tourism'},
 async cards(){await load();const out=[];for(const a of list.filter(x=>x.status==='Approved')){
   const make=(title,code,until)=>{const qr=qrcode(0,'M');qr.addData(location.origin+'/?check='+code);qr.make();return el('div',{className:'card'},el('div',{className:'doc-head'},el('img',{src:document.querySelector('header img').src,alt:'National flag of Eelam',className:'doc-flag'}),el('div',{className:'seal','aria-hidden':'true'},'EELAM')),el('div',{className:'doc-main'},el('div',{className:'doc-info'},el('strong',{},'Kingdom of Eelam: '+title),el('div',{},a.name),el('div',{className:'code'},code),el('div',{},`Issued ${day(a.decidedAt)}`+(until?`, expires ${day(until)}`:''))),el('div',{className:'doc-qr'},el('img',{src:qr.createDataURL(5),alt:'Verification code'}),el('span',{},'Scan to verify'))))};
   out.push(make(a.type==='citizen'?'National identity card':T[a.type][0],a.code,a.expires));
@@ -48,7 +49,7 @@ async settings(){const s=await call('/api/settings'),text=(l,v,ph)=>{const i=el(
 };
 const ids=['elections','bills','laws','petitions','hub','services','offices','home','tourism','apply','mine','cards','check','desk','news','audit','settings'];
 const groups=()=>{const f=pub.features,m=me||{},list=a=>a.filter(x=>x[0]).map(x=>x.slice(1));return{
- services:['Services',list([[me&&f.applications,'apply','Visas and citizenship','Apply to visit, live, work or become a citizen'],[me,'services','Business, permits and police','Register, request or report'],[f.tourism,'tourism','Visit Eelam','Castle, culture and attractions']])],
+ services:['Services',list([[me&&f.applications,'apply','Visas and citizenship','Apply to visit, live, work or become a citizen'],[me,'services','Business, permits and police','Register, request or report'],[f.tourism,'tourism','Experience Eelam','Places to visit, stories and travel']])],
  law:['Parliament',list([[f.elections,'elections','Elections','Stand, vote and see results'],[f.parliament,'bills','Bills','Debate, vote and royal approval'],[true,'laws','Laws and decrees','The official register'],[f.petitions,'petitions','Petitions','Raise an issue with Parliament']])],
  me:['Account',list([[me,'mine','My applications','Track decisions and reply'],[me&&f.idcards,'cards','My documents','ID, passport, visas and permits']])],
  staff:['Staff',list([[m.admin,'desk','Immigration desk','Review applications'],[m.admin,'check','Check a document','Type a code or scan it'],[m.desks?.length,'offices','Department desks','Business, permits and police'],[(m.king||m.manage)&&f.news,'news','Publish news','Post a government announcement'],[m.king||m.manage,'audit','Audit log','Who did what'],[m.king||m.manage,'settings','Settings','Discord roles and features']])]}};
@@ -60,5 +61,5 @@ draw=async function(arg){stop();const G=groups(),parent=Object.keys(G).find(k=>G
  const view=tab.startsWith('g:')?'hub':tab;for(const k of ids)$(k).hidden=k!==view;
  try{if(view==='hub')head('hub',G[section][0],...G[section][1].map(([k,title,desc])=>el('button',{type:'button',className:'link',onclick:()=>go(k)},title,el('span',{},desc))));
   else if(tab==='mine'){await load();mine()}else if(tab==='desk'){await load();desk()}else if(tab!=='apply')await pages[tab](arg)}catch(e){say(e.message)}};
-(async()=>{try{pub=await call('/api/public')}catch{say('The site could not load. Refresh to try again.')}try{me=await call('/api/me');form()}catch{}
+window.govReady=(async()=>{try{pub=await call('/api/public')}catch{say('The site could not load. Refresh to try again.')}try{me=await call('/api/me');form()}catch{}
  const code=new URLSearchParams(location.search).get('check');tab=code?'check':'home';draw(code)})();
