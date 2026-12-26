@@ -96,10 +96,6 @@ details{margin-top:12px}summary{cursor:pointer;font-weight:600;padding:8px 0}
 .doc-qr span{font-size:11px;color:#6b6d75;letter-spacing:.02em}
 video{width:100%;border-radius:16px}
 
-/* footer */
-#site-footer{background:#006A44;color:#fff;margin-top:32px;text-align:center}
-#site-footer .stripe{height:6px}
-#site-footer p{margin:0;padding:18px 20px;font-size:14px;letter-spacing:.01em}
 
 @media(prefers-reduced-motion:reduce){main>section{animation:none}.link,.link::after,.go{transition:none}}
-@media print{header,#nav,#msg,#back,#site-footer,button{display:none!important}body{padding-bottom:0;background:#fff}main{max-width:none;padding:0}.card{break-inside:avoid;box-shadow:inset 0 0 0 4px #fff,inset 0 0 0 5.5px #d9a91f;border:1px solid #d9a91f}section{animation:none!important}}
+@media print{header,#nav,#msg,#back,button{display:none!important}body{padding-bottom:0;background:#fff}main{max-width:none;padding:0}.card{break-inside:avoid;box-shadow:inset 0 0 0 4px #fff,inset 0 0 0 5.5px #d9a91f;border:1px solid #d9a91f}section{animation:none!important}}
