@@ -21,8 +21,8 @@ export async function records({p,q,u,b,s,DB,cfg,has,king,send,text,log,notify,en
   if(!review&&a.status!=='More information needed')throw Error('A reply is not open');
   a.reply=text(b.reply);a.status=review?'Review requested':'Received';await save(review?'Review requested':'Replied');return send(200,{})}
  if(p==='/api/records/decide'){if(!can(a.kind))return send(403,{error:'Not your department'});
-  if(a.who===s.id)throw Error('You cannot decide your own submission');
-  if(a.status==='Review requested'&&a.decidedBy===s.id)throw Error('A different officer must decide a review');
+  if(a.who===s.id&&!king)throw Error('You cannot decide your own submission');
+  if(a.status==='Review requested'&&a.decidedBy===s.id&&!king)throw Error('A different officer must decide a review');
   if(a.fields.heritage==='Yes'&&b.status==='Approved'&&!king)throw Error('Work near Colombo Castle needs the King’s consent');
   if(!k.statuses.includes(b.status))throw Error('Unknown decision');
   const note=b.status===k.good?String(b.note||'').slice(0,600):text(b.note);
