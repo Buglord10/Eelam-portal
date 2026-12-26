@@ -1,14 +1,15 @@
 import{records,KINDS}from'./records.js';
 import{law}from'./law.js';
+import{election}from'./election.js';
 const T={visitor:['VIS',14],business:['VIS',30],diplomatic:['VIS',180],work:['WRK',90],resident:['RES',90],citizen:['CIT',0]};
 const hex=n=>[...crypto.getRandomValues(new Uint8Array(n))].map(x=>x.toString(16).padStart(2,'0')).join('');
 const send=(code,body)=>Response.json(body,{status:code,headers:{'Cache-Control':'no-store'}});
 const text=(v,max=600)=>{if(typeof v!=='string'||!v.trim()||v.length>max)throw Error('Fill in every field');return v.trim()};
 const ua=base=>`DiscordBot (${base}, 1.0)`;
 
-const DEPTS=['king','immigration','revenue','planning','police','electoral','parliament'],FEATURES=['applications','idcards','news','tourism','business','permits','police','parliament','petitions'];
+const DEPTS=['king','immigration','revenue','planning','police','electoral','parliament'],FEATURES=['applications','idcards','news','tourism','business','permits','police','parliament','petitions','elections'];
 async function config(env){const{results}=await env.DB.prepare('SELECT k,v FROM settings').all(),s=Object.fromEntries(results.map(x=>[x.k,JSON.parse(x.v)]));
- return{guild:s.guild||env.GUILD_ID,roles:{immigration:env.ADMIN_ROLE_IDS||'',...s.roles},features:{applications:true,idcards:true,news:true,tourism:true,business:true,permits:true,police:true,parliament:true,petitions:true,...s.features},webhook:s.webhook||'',quorum:3,commentDays:5,voteHours:24,...s.rules}}
+ return{guild:s.guild||env.GUILD_ID,roles:{immigration:env.ADMIN_ROLE_IDS||'',...s.roles},features:{applications:true,idcards:true,news:true,tourism:true,business:true,permits:true,police:true,parliament:true,petitions:true,elections:true,...s.features},webhook:s.webhook||'',quorum:3,commentDays:5,voteHours:24,...s.rules}}
 const notify=(cfg,content)=>cfg.webhook?fetch(cfg.webhook,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({content,allowed_mentions:{parse:[]}})}).catch(()=>{}):null;
 const log=(env,who,action)=>env.DB.prepare('INSERT INTO audit(at,who,action) VALUES(?,?,?)').bind(Date.now(),who,action).run();
 const manages=async(api,token,guild)=>{const r=await api('/users/@me/guilds',token);if(!r.ok)return false;const g=(await r.json()).find(x=>x.id===guild);return!!g&&(g.owner||(BigInt(g.permissions)&8n)===8n)};
@@ -45,6 +46,7 @@ export default{async fetch(q,env){try{
   const r=!a&&await DB.prepare('SELECT data FROM records WHERE code=?').bind(code).first(),x=r&&JSON.parse(r.data);
   if(x&&x.kind!=='report'){const ok=x.status===KINDS[x.kind].good;return send(200,{code:full,valid:ok,...(ok&&{type:x.kind})})}
   return send(200,{code:full,valid,...(valid&&{type:passport?'passport':a.type}),...(a&&admin&&{name:a.name,status:a.status,until})})}
+ if(p==='/api/election'||p.startsWith('/api/election/'))return await election({p,q,s,DB,cfg,has,king,send,text,log,notify,env,BASE});
  if(p==='/api/law'||p.startsWith('/api/law/'))return await law({p,q,u,s,DB,cfg,has,king,send,text,log,notify,env,BASE});
  if(!s)return send(401,{error:'Sign in first'});
  if(q.method==='POST'&&q.headers.get('origin')!==new URL(BASE).origin)return send(403,{error:'Blocked'});
