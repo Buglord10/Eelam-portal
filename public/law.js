@@ -1,0 +1,19 @@
+const area=(label,value)=>el('textarea',{'aria-label':label,placeholder:label,rows:4,value:value||''});
+const send=async(act,data,page)=>{await call('/api/law/'+act,data);await pages[page]();say('Done.')};
+function composer(kind,page,label){const t=el('input',{placeholder:'Title','aria-label':'Title',maxLength:150}),b=area('Text');
+ return el('details',{className:'item'},el('summary',{},label),t,b,el('div',{className:'row'},button('Submit',()=>send('new',{kind,title:t.value,body:b.value},page),'go')))}
+const body=d=>el('p',{style:'white-space:pre-wrap'},d.body);
+pages.bills=async function(){const r=await call('/api/law?kind=bill');head('bills','Bills',(r.member||r.king)&&composer('bill','bills','Introduce a Bill'),...(r.items.length?r.items.map(d=>{const note=area('Reasons (to return or decline)'),talk=area('Your comment'),amend=area('Amended text',d.body),tally=v=>d.votes.filter(x=>x.value===v).length;
+ const act=(label,a,data,cls)=>button(label,()=>send(a,{code:d.code,...data()},'bills'),cls),none=()=>({});
+ return el('div',{className:'item'},el('strong',{},d.title),el('div',{className:'code'},d.status),el('div',{className:'mu'},`${d.code}, introduced by ${d.by} on ${day(d.at)}`),d.note&&el('div',{},'The King: '+d.note),
+  el('details',{},el('summary',{},'Read and take part'),body(d),d.votes.length>0&&el('p',{},`Yes ${tally('Yes')}, No ${tally('No')}, Abstain ${tally('Abstain')}`),...d.votes.map(v=>el('div',{className:'mu'},`${v.name}: ${v.value}`)),
+   ...d.talk.map(c=>el('p',{},`${c.name}: ${c.body}`)),['First reading','Debate'].includes(d.status)&&(r.member||r.citizen||r.king)&&el('div',{},talk,act('Post comment','comment',()=>({body:talk.value}))),
+   d.status==='Debate'&&r.member&&el('details',{},el('summary',{},'Amend the text'),amend,act('Save amendment','amend',()=>({body:amend.value}))),
+   d.status==='Voting'&&r.member&&el('div',{className:'row'},...['Yes','No','Abstain'].map(v=>act(v,'vote',()=>({value:v}),d.mine===v?'go':''))),
+   ['First reading','Debate','Voting'].includes(d.status)&&(r.member||r.king)&&el('div',{className:'row'},act({'First reading':'Open debate',Debate:'Open voting',Voting:'Close the vote'}[d.status],'advance',none,'go')),
+   d.status==='Awaiting royal approval'&&r.king&&el('div',{},note,el('div',{className:'row'},...['Approve','Return','Decline'].map(x=>act(x,'royal',()=>({decision:x,note:note.value}),x==='Approve'?'go':''))))))}):[el('p',{},'No Bills yet.')]))};
+pages.laws=async function(){const r=await call('/api/law?kind=law'),box=el('div');const show=q=>box.replaceChildren(...r.items.filter(d=>(d.number+' '+d.title+' '+d.body).toLowerCase().includes(q.toLowerCase())).map(d=>el('div',{className:'item'},el('div',{className:'code'},d.number),el('strong',{},d.title),el('div',{className:'mu'},day(d.at)),el('details',{},el('summary',{},'Read'),body(d)))));
+ head('laws','Laws and decrees',r.king&&composer('law','laws','Issue a Royal Decree'),el('input',{type:'search',placeholder:'Search the register','aria-label':'Search',oninput:e=>show(e.target.value)}),box,!r.items.length&&el('p',{},'Nothing has been enacted yet.'));show('')};
+pages.petitions=async function(){const r=await call('/api/law?kind=petition');head('petitions','Petitions',r.citizen?composer('petition','petitions','Start a petition'):el('p',{className:'mu'},'Citizens can start and sign petitions.'),...r.items.map(d=>{const reply=area('Response');
+ return el('div',{className:'item'},el('strong',{},d.title),el('div',{className:'code'},d.status),el('div',{className:'mu'},`${d.count} of ${r.need} signatures needed, started by ${d.by}`),el('details',{},el('summary',{},'Read'),body(d)),d.note&&el('p',{},'Response: '+d.note),
+  r.citizen&&!d.mine&&d.status!=='Answered'&&button('Sign',()=>send('sign',{code:d.code},'petitions'),'go'),d.status==='Before Parliament'&&(r.member||r.king)&&el('div',{},reply,button('Record response',()=>send('respond',{code:d.code,note:reply.value},'petitions'))))}))};
