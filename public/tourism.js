@@ -136,7 +136,7 @@
   await (window.govReady||Promise.resolve());
   const h=location.hash||'';
   if(h==='#/tourism'||h.startsWith('#/tourism/')){show();render();scrollTo(0,0)}
-  else if(open){hide();if(tab==='tourism'||tab==='home'){tab='home';say('');draw();scrollTo(0,0)}}
+  else if(open){hide();tab='home';say('');draw();scrollTo(0,0)}
  }
  build();
  window.addEventListener('hashchange',()=>{route()});
