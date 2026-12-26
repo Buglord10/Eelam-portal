@@ -1,9 +1,13 @@
 let pub={news:[],features:{}},cam;
 const head=(id,title,...k)=>$(id).replaceChildren(el('h2',{},title),...k);
 const button=(label,fn,cls)=>el('button',{type:'button',className:cls||'',onclick:async()=>{try{await fn()}catch(e){say(e.message)}}},label);
+function picker(){const file=el('input',{type:'file',accept:'.pdf,.docx','aria-label':'Attach a PDF or Word file'}),link=el('input',{type:'url',placeholder:'Or paste a Google Docs link','aria-label':'Document link'});
+ return{node:el('div',{},el('label',{},'Attach a PDF or Word file',file),el('label',{},'Document link',link)),async get(){const out={link:link.value},f=file.files[0];
+  if(f){say('Uploading…');const r=await fetch('/api/upload?name='+encodeURIComponent(f.name),{method:'POST',body:f}),j=await r.json();if(!r.ok)throw Error(j.error);out.file=j.id}return out}}}
+const attached=d=>el('div',{},d.file&&el('p',{},el('a',{href:'/api/file/'+d.file,target:'_blank',rel:'noopener'},'📄 '+d.name)),d.link&&/^https:\/\//.test(d.link)&&el('p',{},el('a',{href:d.link,target:'_blank',rel:'noopener'},'🔗 Open linked document')));
 const stop=()=>{cam?.getTracks().forEach(t=>t.stop());cam=null};
 const pages={
-home(){head('home','Government news',...(pub.features.news&&pub.news.length?pub.news.map(n=>el('div',{className:'item'},el('strong',{},n.title),el('div',{className:'mu'},day(n.at)),el('div',{style:'white-space:pre-wrap'},n.body))):[el('p',{},'No news has been published yet.')]))},
+home(){head('home','Government news',...(pub.features.news&&pub.news.length?pub.news.map(n=>el('div',{className:'item'},el('strong',{},n.title),el('div',{className:'mu'},day(n.at)),el('div',{style:'white-space:pre-wrap'},n.body),attached(n))):[el('p',{},'No news has been published yet.')]))},
 tourism(){head('tourism','Visit Eelam',...[['Colombo Castle','The national landmark at the heart of the capital.'],['Waterfront and Marina','Planned promenade, lighthouse and hotel.'],['National Museum and Gallery','Planned home of the nation’s story.'],['National Stadium','Planned venue for the National Games.']].map(([a,b])=>el('div',{className:'item'},el('strong',{},a),el('div',{},b))))},
 async cards(){await load();const out=[];for(const a of list.filter(x=>x.status==='Approved')){
   const make=(title,code,until)=>{const qr=qrcode(0,'M');qr.addData(location.origin+'/?check='+code);qr.make();return el('div',{className:'card'},el('img',{src:document.querySelector('header img').src,alt:'Flag',style:'max-width:90px'}),el('strong',{},'Kingdom of Eelam: '+title),el('div',{},a.name),el('div',{className:'code'},code),el('div',{},`Issued ${day(a.decidedAt)}`+(until?`, expires ${day(until)}`:'')),el('img',{src:qr.createDataURL(5),alt:'Verification code'}))};
@@ -15,8 +19,8 @@ check(code){const input=el('input',{placeholder:'EE-CIT-XXXXXX','aria-label':'Do
  const scan=async()=>{stop();cam=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}});video.srcObject=cam;video.hidden=false;await video.play();const cv=document.createElement('canvas'),g=cv.getContext('2d',{willReadFrequently:true});
   const tick=()=>{if(!cam)return;if(video.videoWidth){cv.width=video.videoWidth;cv.height=video.videoHeight;g.drawImage(video,0,0);const hit=jsQR(g.getImageData(0,0,cv.width,cv.height).data,cv.width,cv.height),m=hit?.data.match(/EE-[A-Z]{3}-[A-Z0-9]{6}(-P)?/);if(m){stop();video.hidden=true;input.value=m[0];run();return}}requestAnimationFrame(tick)};tick()};
  head('check','Check a document',input,el('div',{className:'row'},button('Check',run,'go'),button('Scan with camera',scan)),video,out);if(code)run()},
-news(){const f=el('form',{},field('Headline','title'),el('label',{},'Announcement',el('textarea',{name:'body',required:true,maxLength:3000,rows:6})),el('div',{className:'row'},el('button',{className:'go'},'Publish')));
- f.onsubmit=async e=>{e.preventDefault();try{await call('/api/news',Object.fromEntries(new FormData(f)));f.reset();pub=await call('/api/public');say('Published.')}catch(e){say(e.message)}};head('news','Publish news',f)},
+news(){const pick=picker(),f=el('form',{},field('Headline','title'),el('label',{},'Announcement',el('textarea',{name:'body',maxLength:3000,rows:6})),pick.node,el('div',{className:'row'},el('button',{className:'go'},'Publish')));
+ f.onsubmit=async e=>{e.preventDefault();try{await call('/api/news',{...Object.fromEntries(new FormData(f)),...await pick.get()});f.reset();pub=await call('/api/public');say('Published.')}catch(e){say(e.message)}};head('news','Publish news',f)},
 async audit(){head('audit','Audit log',...(await call('/api/audit')).map(x=>el('div',{className:'item'},`${day(x.at)}: ${x.who}. ${x.action}`)))},
 async settings(){const s=await call('/api/settings'),text=(l,v,ph)=>{const i=el('input',{value:v,placeholder:ph||''});return[el('label',{},l,i),i]};
  const[gl,guild]=text('Discord server ID',s.guild),roles=['citizen','resident','king','immigration','revenue','planning','police','electoral','parliament'].map(d=>[d,...text(d[0].toUpperCase()+d.slice(1)+' role IDs',s.roles[d]||'','commas between roles')]),[hl,hook]=text('Notification webhook','',s.webhook?'Saved. Paste to replace':'Paste a channel webhook address');

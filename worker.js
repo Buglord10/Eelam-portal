@@ -2,6 +2,7 @@ import{records,KINDS}from'./records.js';
 import{law}from'./law.js';
 import{election}from'./election.js';
 import{bot,sync}from'./bot.js';
+import{upload,download,attachment}from'./files.js';
 const T={visitor:['VIS',14],business:['VIS',30],diplomatic:['VIS',180],work:['WRK',90],resident:['RES',90],citizen:['CIT',0]};
 const hex=n=>[...crypto.getRandomValues(new Uint8Array(n))].map(x=>x.toString(16).padStart(2,'0')).join('');
 const send=(code,body)=>Response.json(body,{status:code,headers:{'Cache-Control':'no-store'}});
@@ -33,6 +34,7 @@ async fetch(q,env){try{
    DB.prepare('INSERT INTO logins VALUES(?,?,?,?,\'[]\',0,0,?)').bind(sid,me.id,me.username,token,Date.now()+12*36e5)]);
   return go(BASE+'/',cookie('sid',sid,43200))}
 
+ if(p.startsWith('/api/file/'))return await download(env,p.slice(10));
  const cfg=await config(env);
  const s=await DB.prepare('SELECT * FROM logins WHERE sid=? AND until>?').bind(c.sid||'',Date.now()).first();
  if(s&&Date.now()-s.checked>60000){const r=await api(`/users/@me/guilds/${cfg.guild}/member`,s.token);
@@ -41,7 +43,7 @@ async fetch(q,env){try{
  const has=d=>!!s&&JSON.parse(s.roles).some(id=>(cfg.roles[d]||'').split(',').map(x=>x.trim()).includes(id));
  const king=has('king'),admin=king||has('immigration'),manage=king||(!!s&&!!s.manage);
 
- if(p==='/api/public'){const news=cfg.features.news?(await DB.prepare('SELECT * FROM news ORDER BY at DESC LIMIT 20').all()).results:[];return send(200,{news,features:cfg.features})}
+ if(p==='/api/public'){const news=cfg.features.news?(await DB.prepare('SELECT news.*,f.file,f.name,f.link FROM news LEFT JOIN newsfiles f ON f.news=news.id ORDER BY at DESC LIMIT 20').all()).results:[];return send(200,{news,features:cfg.features})}
  if(p==='/api/check'){const full=String(u.searchParams.get('code')).toUpperCase().trim(),passport=full.endsWith('-P'),code=passport?full.slice(0,-2):full;
   const row=await DB.prepare('SELECT data FROM apps WHERE code=?').bind(code).first(),a=row&&JSON.parse(row.data);
   const until=a&&(passport?a.passportUntil:a.expires),valid=!!a&&a.status==='Approved'&&(passport?until>Date.now():!until||until>Date.now());
@@ -61,6 +63,7 @@ async fetch(q,env){try{
   return send(200,results.map(x=>JSON.parse(x.data)))}
  if(q.method==='GET'&&p==='/api/records')return records({p,q,u,s,DB,cfg,has,king,send});
  if(q.method!=='POST')return send(404,{error:'Not found'});
+ if(p==='/api/upload'){if(!king&&!manage&&!has('parliament'))return send(403,{error:'You cannot upload files'});return await upload({q,u,env,send})}
  const raw=await q.text();if(raw.length>10000)throw Error('Too long');const b=JSON.parse(raw);
  const put=(k,v)=>DB.prepare('INSERT OR REPLACE INTO settings VALUES(?,?)').bind(k,JSON.stringify(v)).run();
  if(p.startsWith('/api/bot/'))return await bot({p,b,s,DB,env,cfg,king,manage,send,log});
@@ -75,7 +78,9 @@ async fetch(q,env){try{
   await DB.prepare('UPDATE logins SET checked=0').run();await log(env,s.name,'Changed settings');return send(200,{})}
  if(p==='/api/test'){if(!manage)return send(403,{error:'Server administrators only'});const r=await notify(cfg,'Test message from the Eelam government website.');if(!r||!r.ok)throw Error('No message sent. Save a webhook first.');return send(200,{})}
  if(p==='/api/news'){if(!king&&!manage)return send(403,{error:'Not allowed'});const title=text(b.title,120);
-  await DB.prepare('INSERT INTO news(title,body,at) VALUES(?,?,?)').bind(title,text(b.body,3000),Date.now()).run();await log(env,s.name,'Published news: '+title);await notify(cfg,'Government news: '+title+' '+BASE);return send(200,{})}
+  const at=await attachment(env,b),body=at.file||at.link?String(b.body||'').slice(0,3000):text(b.body,3000);
+  const{meta}=await DB.prepare('INSERT INTO news(title,body,at) VALUES(?,?,?)').bind(title,body,Date.now()).run();
+  if(at.file||at.link)await DB.prepare('INSERT OR REPLACE INTO newsfiles VALUES(?,?,?,?)').bind(meta.last_row_id,at.file||null,at.name||null,at.link||null).run();await log(env,s.name,'Published news: '+title);await notify(cfg,'Government news: '+title+' '+BASE);return send(200,{})}
 
  if(p==='/api/apps'){if(!cfg.features.applications)throw Error('Applications are closed');if(!T[b.type])throw Error('Unknown type');
   const{n}=await DB.prepare("SELECT COUNT(*) AS n FROM apps WHERE who=? AND json_extract(data,'$.status') NOT IN ('Approved','Refused')").bind(s.id).first();

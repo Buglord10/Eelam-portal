@@ -12,3 +12,6 @@ database_id = "a69b6421-0f03-49ec-baf8-a621424ee3ca"
 
 [triggers]
 crons = ["17 3 * * *"]
+
+[[kv_namespaces]]
+binding = "FILES"
