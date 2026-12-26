@@ -34,7 +34,7 @@ export default{async fetch(q,env){try{
   s.roles=JSON.stringify(r.ok?(await r.json()).roles:[]);s.manage=await manages(api,s.token,cfg.guild)?1:0;
   await DB.prepare('UPDATE logins SET roles=?,manage=?,checked=? WHERE sid=?').bind(s.roles,s.manage,Date.now(),s.sid).run()}
  const has=d=>!!s&&JSON.parse(s.roles).some(id=>(cfg.roles[d]||'').split(',').map(x=>x.trim()).includes(id));
- const admin=has('immigration'),king=has('king'),manage=!!s&&!!s.manage;
+ const king=has('king'),admin=king||has('immigration'),manage=king||(!!s&&!!s.manage);
 
  if(p==='/api/public'){const news=cfg.features.news?(await DB.prepare('SELECT * FROM news ORDER BY at DESC LIMIT 20').all()).results:[];return send(200,{news,features:cfg.features})}
  if(p==='/api/check'){const full=String(u.searchParams.get('code')).toUpperCase().trim(),passport=full.endsWith('-P'),code=passport?full.slice(0,-2):full;
