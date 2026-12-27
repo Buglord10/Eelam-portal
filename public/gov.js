@@ -52,18 +52,18 @@ async settings(){const s=await call('/api/settings'),text=(l,v,ph)=>{const i=el(
 };
 const ids=['elections','bills','laws','petitions','hub','services','offices','home','tourism','apply','mine','cards','check','desk','news','audit','settings'];
 const groups=()=>{const f=pub.features,m=me||{},list=a=>a.filter(x=>x[0]).map(x=>x.slice(1));return{
- services:['Services',list([[me&&f.applications,'apply','Visas and citizenship','Apply to visit, live, work or become a citizen'],[me,'services','Business, permits and police','Register, request or report'],[f.tourism,'tourism','Experience Eelam','Places to visit, stories and travel']])],
+ services:['Services',list([[me&&f.applications,'apply','Visas and citizenship','Apply to visit, live, work or become a citizen'],[me,'services','Business, permits and police','Register, request or report'],[me&&(f.driver||f.boat||f.air),'licences','Driver, boat and air licences','Apply for or manage a licence'],[f.tourism,'tourism','Experience Eelam','Places to visit, stories and travel']])],
  law:['Parliament',list([[f.elections,'elections','Elections','Stand, vote and see results'],[f.parliament,'bills','Bills','Debate, vote and royal approval'],[true,'laws','Laws and decrees','The official register'],[f.petitions,'petitions','Petitions','Raise an issue with Parliament']])],
  me:['Account',list([[me,'mine','My applications','Track decisions and reply'],[me&&f.idcards,'cards','My documents','ID, passport, visas and permits']])],
- staff:['Staff',list([[m.admin,'desk','Immigration desk','Review applications'],[m.admin,'check','Check a document','Type a code or scan it'],[m.desks?.length,'offices','Department desks','Business, permits and police'],[(m.king||m.manage)&&f.news,'news','Publish news','Post a government announcement'],[m.king||m.manage,'audit','Audit log','Who did what'],[m.king||m.manage,'settings','Settings','Discord roles and features']])]}};
+ staff:['Staff',list([[m.admin,'desk','Immigration desk','Review applications'],[m.admin,'check','Check a document','Type a code or scan it'],[m.desks?.length,'offices','Department desks','Business, permits, licences and police'],[(m.king||m.manage)&&f.news,'news','Publish news','Post a government announcement'],[m.king||m.manage,'audit','Audit log','Who did what'],[m.king||m.manage,'settings','Settings','Discord roles and features']])]}};
 draw=async function(arg){stop();const G=groups(),parent=Object.keys(G).find(k=>G[k][1].some(x=>x[0]===tab)),section=tab.startsWith('g:')?tab.slice(2):parent||'home';
  const go=k=>{tab=k;say('');draw();scrollTo(0,0)};
  $('nav').replaceChildren(...[['home','Home'],...Object.entries(G).filter(([,v])=>v[1].length).map(([k,v])=>['g:'+k,v[0]])].map(([k,l])=>el('button',{'aria-pressed':String(k===(section==='home'?'home':'g:'+section)),onclick:()=>go(k)},navIcon(k==='home'?'home':k.slice(2)),el('span',{},l))));
  $('account').replaceChildren(me?el('span',{className:'mu'},me.name):button('Sign in',()=>{location.href='/login'},'go'));
  $('back').hidden=!parent;if(parent){$('back').textContent='‹ '+G[parent][0];$('back').onclick=()=>go('g:'+parent)}
- const view=tab.startsWith('g:')?'hub':tab;for(const k of ids)$(k).hidden=k!==view;
+ const view=tab==='licences'?'services':tab.startsWith('g:')?'hub':tab;for(const k of ids)$(k).hidden=k!==view;
  try{if(view==='hub')head('hub',G[section][0],...G[section][1].map(([k,title,desc])=>el('button',{type:'button',className:'link',onclick:()=>go(k)},title,el('span',{},desc))));
-  else if(tab==='mine'){await load();mine()}else if(tab==='desk'){await load();desk()}else if(tab!=='apply')await pages[tab](arg)}catch(e){say(e.message)}};
+  else if(tab==='mine'){await load();mine()}else if(tab==='desk'){await load();desk()}else if(tab!=='apply')await pages[view](tab==='licences'?'licences':arg)}catch(e){say(e.message)}};
 const slowTimer=setTimeout(()=>document.body.classList.add('slow'),6000),
  bootTimer=setTimeout(()=>{document.body.classList.remove('slow');document.body.classList.add('ready');say('The site is taking too long to load. Refresh to try again.')},15000);
 window.govReady=(async()=>{try{pub=await call('/api/public')}catch{say('The site could not load. Refresh to try again.')}try{me=await call('/api/me');form()}catch{}
