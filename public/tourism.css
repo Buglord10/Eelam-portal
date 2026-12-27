@@ -33,11 +33,14 @@ body.ex-open #experience .ex-top{animation:exSlideDown .4s cubic-bezier(.22,.8,.
 .ex-logo-dark{display:none!important}
 @media(prefers-color-scheme:dark){.ex-logo-light{display:none!important}.ex-logo-dark{display:block!important}}
 /* logo intro shown once when the tourism site opens */
-#exIntro{position:fixed;inset:0;z-index:100;display:flex;align-items:center;justify-content:center;background:var(--ex-bg,#FBF6EC);pointer-events:none;overflow:hidden;animation:exIntroOut .45s cubic-bezier(.22,.8,.3,1) .95s both}
+#exIntro{position:fixed;inset:0;z-index:100;display:flex;align-items:center;justify-content:center;background:var(--ex-bg,#FBF6EC);pointer-events:none;overflow:hidden;animation:exFadeIn .2s ease both}
+#exIntro.out{animation:exIntroOut .45s cubic-bezier(.22,.8,.3,1) both}
 #exIntro::before{content:'';position:absolute;inset:-30%;pointer-events:none;opacity:.55;background:radial-gradient(circle at 28% 30%,rgba(217,179,108,.5),transparent 42%),radial-gradient(circle at 78% 72%,rgba(12,74,82,.25),transparent 46%);animation:exDrift 6s ease-in-out infinite alternate}
 .ex-intro-mark{position:relative;display:flex;flex-direction:column;align-items:center;gap:18px;padding:0 24px;animation:exIntroLogo .5s cubic-bezier(.22,.8,.3,1) .05s both}
 .ex-intro-mark img{display:block;width:min(62vw,300px);height:auto;max-height:46vh;object-fit:contain}
 .ex-intro-line{display:block;width:min(40vw,180px);height:2px;border-radius:2px;background:linear-gradient(90deg,transparent,var(--ex-gold,#B9852E),transparent);transform-origin:center;animation:exLine .5s cubic-bezier(.22,.8,.3,1) .3s both}
+@keyframes exPulse{0%,100%{opacity:.35}50%{opacity:.9}}
+.ex-intro-load{margin-top:2px;font-size:12px;font-weight:700;letter-spacing:.18em;text-transform:uppercase;color:var(--ex-muted,#5E5A50);animation:exPulse 1.5s ease-in-out .5s infinite both}
 .ex-gov-btn{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:9px 14px;border-radius:999px!important;background:transparent!important;border:1px solid var(--ex-gold)!important;color:var(--ex-ink)!important;font-weight:600;font-size:14px;cursor:pointer;white-space:nowrap}
 .ex-gov-btn{transition:background .2s ease,transform .15s ease,box-shadow .2s ease}
 .ex-gov-btn:hover{background:var(--ex-sand)!important;transform:translateX(-2px)}
