@@ -4,7 +4,7 @@ This note lists what the Kingdom of Eelam portal does today. It describes the co
 
 ## Stack and layout
 
-- `public/` — static single-page site (`index.html`, `style.css`, `gov.js`, `services.js`, `law.js`, `election.js`, plus the tourism section in `tourism.js`, `tourism.css`, `format.js` and the logos in `public/tourism/`). It talks to the Worker through `/api/*` JSON calls.
+- `public/` — static single-page site (`index.html`, `style.css`, `gov.js`, `services.js`, `law.js`, `election.js`, plus the tourism section in `tourism.js`, `tourism.css`, `format.js` and the logos in `public/tourism/`). It talks to the Worker through `/api/*` JSON calls. It is also a web app: `manifest.webmanifest`, service worker `sw.js`, and icons in `public/icons/` plus `public/apple-touch-icon.png`.
 - `worker.js` — Cloudflare Worker. It serves the static files, handles Discord OAuth sign-in, and routes API calls to:
   - `records.js` — business registration, land/building permits, police reports, driver, boat and air licences.
   - `border.js` — border desk: document check, entry/exit log (`/api/border`, `/api/border/entry`, `/api/border/exit`, `/api/border/log`).
@@ -52,6 +52,7 @@ This note lists what the Kingdom of Eelam portal does today. It describes the co
 - **Audit log**: last 200 actions, for server administrators and the King.
 - **Settings**: Discord server ID, department role IDs, feature toggles for every service, notification webhook with test message, parliament rules (quorum, comment days, vote hours), Discord bot controls (create roles, sync roles, appoint/remove officers).
 - **Discord role sync**: daily cron and after decisions/certification. The bot gives and removes only the roles the site manages.
+- **Add to Home Screen**: the site can be installed as an app on iPhone and Android. `format.js` (loaded on every page) adds the manifest link, the theme colour and the Apple web app meta tags to the page head, and registers `sw.js`. The service worker caches the page shell for offline use and skips `/api/` calls. The manifest uses the flag icon (192 and a maskable 512). The root `apple-touch-icon.png` (180) is the icon for iOS.
 - **Loading screens**: the portal shows a full-screen loading screen until the first page is ready. If loading is slow it says so. Empty sections show a "Loading…" line. The Experience Eelam intro screen stays until the page has loaded, and it comes back on page changes inside the section that take longer than a moment.
 
 ## Limits and rules in the code
