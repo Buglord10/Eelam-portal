@@ -26,7 +26,7 @@ This note lists what the Kingdom of Eelam portal does today. It describes the co
 ## Pages and features
 
 - **Visas and citizenship applications** (`/api/apps`): visitor, business, diplomatic, work, resident permits and citizenship. Users get a code (`EE-x-XXXXXX`), track status, reply to requests for more information, and ask for a review after a refusal (within 14 days). Officers search and approve, refuse, or ask for more. Approved citizen/resident applications sync Discord roles.
-- **My documents and QR verification**: approved applications produce printable ID card / permit cards with QR codes. Approved citizens can issue a passport (`-P` code, 182 days). `/api/check?code=` verifies an application code, passport code, or approved business/permit record; the page can also scan a QR code with the camera.
+- **My documents and QR verification**: approved applications produce printable ID card / permit cards with QR codes. Approved driver, boat and air licences produce printable licence cards with the same layout: flag, name, class, code and a QR code. Approved citizens can issue a passport (`-P` code, 182 days). `/api/check?code=` verifies an application code, passport code, or approved business/permit record; the page can also scan a QR code with the camera.
 - **Government services** (`/api/records`):
   - Business registration (Revenue desk).
   - Land claim or building permit (Planning desk). A plot within 300 m of Colombo Castle needs the King's consent.
