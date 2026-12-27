@@ -48,6 +48,7 @@ This note lists what the Kingdom of Eelam portal does today. It describes the co
 - **Audit log**: last 200 actions, for server administrators and the King.
 - **Settings**: Discord server ID, department role IDs, feature toggles for every service, notification webhook with test message, parliament rules (quorum, comment days, vote hours), Discord bot controls (create roles, sync roles, appoint/remove officers).
 - **Discord role sync**: daily cron and after decisions/certification. The bot gives and removes only the roles the site manages.
+- **Loading screens**: the portal shows a full-screen loading screen until the first page is ready. If loading is slow it says so. Empty sections show a "Loading…" line. The Experience Eelam intro screen stays until the page has loaded, and it comes back on page changes inside the section that take longer than a moment.
 
 ## Limits and rules in the code
 
