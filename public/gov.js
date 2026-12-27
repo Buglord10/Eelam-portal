@@ -20,13 +20,8 @@ function picker(){const file=el('input',{type:'file',accept:'.pdf,.docx','aria-l
   if(f){say('Uploading…');const r=await fetch('/api/upload?name='+encodeURIComponent(f.name),{method:'POST',body:f}),j=await r.json();if(!r.ok)throw Error(j.error);out.file=j.id}return out}}}
 const attached=d=>el('div',{},d.file&&el('p',{},el('a',{href:'/api/file/'+d.file,target:'_blank',rel:'noopener'},'📄 '+d.name)),d.link&&/^https:\/\//.test(d.link)&&el('p',{},el('a',{href:d.link,target:'_blank',rel:'noopener'},'🔗 Open linked document')));
 const stop=()=>{cam?.getTracks().forEach(t=>t.stop());cam=null};
-function acctButton(go){const name=me.name||'Account',init=(name.trim()[0]||'?').toUpperCase(),
- btn=el('button',{type:'button',className:'acct-btn','aria-haspopup':'true','aria-expanded':'false','aria-label':'Account menu for '+name,onclick:e=>{e.stopPropagation();const open=menu.hidden;menu.hidden=!open;btn.setAttribute('aria-expanded',String(open))}},el('span',{className:'acct-av','aria-hidden':'true'},init),el('span',{className:'acct-txt'},el('span',{className:'acct-name'},name),el('span',{className:'acct-sub'},'Account')),el('span',{className:'acct-caret','aria-hidden':'true'})),
- menu=el('div',{className:'acct-menu',hidden:true,role:'menu'},...[['mine','My applications'],['cards','My documents']].map(([k,l])=>el('button',{type:'button',role:'menuitem',onclick:()=>{menu.hidden=true;btn.setAttribute('aria-expanded','false');go(k)}},l)));
- return el('div',{className:'acct'},btn,menu)}
-const closeAcct=()=>{const m=document.querySelector('#account .acct-menu');if(m&&!m.hidden){m.hidden=true;const b=document.querySelector('#account .acct-btn');b&&b.setAttribute('aria-expanded','false')}};
-document.addEventListener('click',e=>{const a=document.querySelector('#account .acct');if(a&&!a.contains(e.target))closeAcct()});
-document.addEventListener('keydown',e=>{if(e.key==='Escape')closeAcct()});
+function acctName(){const name=me.name||'Account',init=(name.trim()[0]||'?').toUpperCase();
+ return el('div',{className:'acct',title:name},el('span',{className:'acct-av','aria-hidden':'true'},init),el('span',{className:'acct-txt'},el('span',{className:'acct-name'},name)))}
 const pages={
 home(){const jump=k=>{tab=k;say('');draw();scrollTo(0,0)};
  const quick=el('div',{className:'quick'},el('button',{type:'button',className:'go',onclick:()=>me?jump('apply'):location.href='/login'},el('span',{className:'q-main'},'Apply'),el('span',{className:'q-sub'},'Visa, residence or citizenship')),el('button',{type:'button',className:'ghost',onclick:()=>me?jump('mine'):location.href='/login'},el('span',{className:'q-main'},'Track'),el('span',{className:'q-sub'},'Status of your applications')));
@@ -65,8 +60,8 @@ const groups=()=>{const f=pub.features,m=me||{},list=a=>a.filter(x=>x[0]).map(x=
  staff:['Staff',list([[m.admin,'desk','Immigration desk','Review applications'],[m.admin,'check','Check a document','Type a code or scan it'],[m.desks?.length,'offices','Department desks','Business, permits, licences and police'],[(m.king||m.manage)&&f.news,'news','Publish news','Post a government announcement'],[m.king||m.manage,'audit','Audit log','Who did what'],[m.king||m.manage,'settings','Settings','Discord roles and features']])]}};
 draw=async function(arg){stop();const G=groups(),parent=Object.keys(G).find(k=>G[k][1].some(x=>x[0]===tab)),section=tab.startsWith('g:')?tab.slice(2):parent||(tab==='tourism'?'tourism':'home');
  const go=k=>{tab=k;say('');draw();scrollTo(0,0)};
- $('nav').replaceChildren(...[['home','Home'],...Object.entries(G).filter(([k,v])=>k!=='me'&&v[1].length).map(([k,v])=>['g:'+k,v[0]]),...(pub.features.tourism?[['tourism','Tourism']]:[])].map(([k,l])=>el('button',{'aria-pressed':String(k===(section==='home'||section==='tourism'?section:'g:'+section)),onclick:()=>go(k)},k==='tourism'?el('span',{className:'nav-logo','aria-hidden':'true'},el('img',{className:'ex-logo-light',src:'/tourism/experience-eelam-light.png',alt:''}),el('img',{className:'ex-logo-dark',src:'/tourism/experience-eelam-dark.png',alt:''})):navIcon(k==='home'?'home':k.slice(2)),el('span',{},l))));
- $('account').replaceChildren(me?acctButton(go):button('Sign in',()=>{location.href='/login'},'go'));
+ $('nav').replaceChildren(...[['home','Home'],...Object.entries(G).filter(([k,v])=>v[1].length).map(([k,v])=>['g:'+k,v[0]]),...(pub.features.tourism?[['tourism','Tourism']]:[])].map(([k,l])=>el('button',{'aria-pressed':String(k===(section==='home'||section==='tourism'?section:'g:'+section)),onclick:()=>go(k)},k==='tourism'?el('span',{className:'nav-logo','aria-hidden':'true'},el('img',{className:'ex-logo-light',src:'/tourism/experience-eelam-light.png',alt:''}),el('img',{className:'ex-logo-dark',src:'/tourism/experience-eelam-dark.png',alt:''})):navIcon(k==='home'?'home':k.slice(2)),el('span',{},l))));
+ $('account').replaceChildren(me?acctName():button('Sign in',()=>{location.href='/login'},'go'));
  $('back').hidden=!parent;if(parent){$('back').textContent='‹ '+G[parent][0];$('back').onclick=()=>go('g:'+parent)}
  const view=tab==='licences'?'services':tab.startsWith('g:')?'hub':tab;for(const k of ids)$(k).hidden=k!==view;
  try{if(view==='hub')head('hub',G[section][0],...G[section][1].map(([k,title,desc])=>el('button',{type:'button',className:'link',onclick:()=>go(k)},title,el('span',{},desc))));
