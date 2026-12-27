@@ -14,9 +14,8 @@
  }
  function build(){
   root=E('div',{id:'experience'});
-  const back=E('button',{type:'button',className:'ex-gov-btn',onclick:()=>{location.hash=''}},'\u2190 Back to Eelam-Gov');
   view=E('div',{className:'ex-wrap',id:'exMain'});
-  root.append(E('header',{className:'ex-top'},logo(),back),view,E('footer',{className:'ex-foot'},'Experience Eelam \u00b7 Kingdom of Eelam'));
+  root.append(E('header',{className:'ex-top'},logo()),view,E('footer',{className:'ex-foot'},'Experience Eelam \u00b7 Kingdom of Eelam'));
   document.body.append(root);
  }
  function note(t){flash=t}
@@ -157,7 +156,7 @@
   await (window.govReady||Promise.resolve());
   const h=location.hash||'',tour=h==='#/tourism'||h.startsWith('#/tourism/');
   if(tour){
-   const first=!open;show();scrollTo(0,0);
+   const first=!open;show();scrollTo(0,0);if(tab!=='tourism'){tab='tourism';draw()}
    const tok=++routeToken;let delayed=false,delayTimer=0;
    if(!first&&introEl){if(introEl.classList.contains('out'))dropIntro();else{clearTimeout(introOutTimer);introOutTimer=0}}
    if(!first)delayTimer=setTimeout(()=>{if(tok===routeToken&&!introEl){delayed=true;showIntro()}},LOAD_DELAY);
@@ -167,7 +166,7 @@
     if(tok===routeToken&&(first||delayed||introEl))hideIntro();
    }
   }
-  else if(open){hide();tab='home';say('');draw();scrollTo(0,0)}
+  else if(open){hide();if(!tab||tab==='tourism')tab='home';say('');draw();scrollTo(0,0)}
  }
  build();
  window.addEventListener('hashchange',()=>{route()});
