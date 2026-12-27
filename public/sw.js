@@ -1,5 +1,5 @@
 const C='eelam-shell-v1';
-const SHELL=['/','/style.css','/tourism.css','/gov.js','/services.js','/law.js','/election.js','/format.js','/tourism.js','/manifest.webmanifest','/icons/icon-192.png','/icons/icon-512.png','/apple-touch-icon.png'];
+const SHELL=['/','/style.css','/tourism.css','/gov.js','/services.js','/law.js','/election.js','/format.js','/tourism.js','/manifest.webmanifest','/icons/icon-192.png','/icons/icon-maskable-512.png','/apple-touch-icon.png'];
 self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(C).then(c=>c.addAll(SHELL)).catch(()=>{}))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==C).map(x=>caches.delete(x)))).then(()=>self.clients.claim()))});
 self.addEventListener('fetch',e=>{
