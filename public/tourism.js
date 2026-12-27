@@ -3,7 +3,7 @@
  const P='/api/tourism',IMG=P+'/image/';
  const canEdit=()=>!!(me&&(me.king||me.manage));
  const E=(t,a={},...k)=>{const e=document.createElement(t);for(const[n,v]of Object.entries(a))n in e?e[n]=v:e.setAttribute(n,v);e.append(...k.filter(x=>x!=null&&x!==false&&x!==''));return e};
- let root,view,open=false,flash='',renderToken=0;
+ let root,view,open=false,flash='',renderToken=0,introTimer=0;
 
  function logo(){
   return E('a',{className:'ex-brand',href:'#/tourism','aria-label':'Experience Eelam home'},
@@ -130,8 +130,18 @@
   if(parts[0]==='~edit'&&parts[1])return editor(parts[1]);
   return place(parts[0]);
  }
- function show(){document.body.classList.add('ex-open');open=true}
- function hide(){document.body.classList.remove('ex-open');open=false}
+ function playIntro(){
+  if(introTimer||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  const o=E('div',{id:'exIntro','aria-hidden':'true'},
+   E('div',{className:'ex-intro-mark'},
+    E('img',{className:'ex-logo-light',src:'/tourism/experience-eelam-light.png',alt:'',width:2667,height:1269}),
+    E('img',{className:'ex-logo-dark',src:'/tourism/experience-eelam-dark.png',alt:'',width:2667,height:1269}),
+    E('span',{className:'ex-intro-line'})));
+  document.body.append(o);
+  introTimer=setTimeout(()=>{o.remove();introTimer=0},1500);
+ }
+ function show(){if(!open)playIntro();document.body.classList.add('ex-open');open=true}
+ function hide(){clearTimeout(introTimer);introTimer=0;document.getElementById('exIntro')?.remove();document.body.classList.remove('ex-open');open=false}
  async function route(){
   await (window.govReady||Promise.resolve());
   const h=location.hash||'';
