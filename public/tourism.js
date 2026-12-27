@@ -3,7 +3,9 @@
  const P='/api/tourism',IMG=P+'/image/';
  const canEdit=()=>!!(me&&(me.king||me.manage));
  const E=(t,a={},...k)=>{const e=document.createElement(t);for(const[n,v]of Object.entries(a))n in e?e[n]=v:e.setAttribute(n,v);e.append(...k.filter(x=>x!=null&&x!==false&&x!==''));return e};
- let root,view,open=false,flash='',renderToken=0,introTimer=0;
+ let root,view,open=false,flash='',renderToken=0,routeToken=0,introEl=null,introShownAt=0,introOutTimer=0;
+ const INTRO_MIN=900,INTRO_OUT=450,LOAD_DELAY=260,LOAD_MAX=12000,CALL_MAX=10000;
+ const callT=(u,d)=>{let t;return Promise.race([call(u,d),new Promise((_,rej)=>{t=setTimeout(()=>rej(Error('The site is taking too long to load. Check your connection and try again.')),CALL_MAX)})]).finally(()=>clearTimeout(t))};
 
  function logo(){
   return E('a',{className:'ex-brand',href:'#/tourism','aria-label':'Experience Eelam home'},
@@ -28,7 +30,7 @@
 
  async function home(){
   view.replaceChildren(E('div',{className:'ex-note',role:'status'}),E('p',{className:'ex-lead'},'Loading\u2026'));
-  let d;try{d=await call(P)}catch(e){view.replaceChildren(E('div',{className:'ex-note',role:'status'},e.message));return}
+  let d;try{d=await callT(P)}catch(e){view.replaceChildren(E('div',{className:'ex-note',role:'status'},e.message));return}
   if(d.closed){view.replaceChildren(E('div',{className:'ex-note'},'Experience Eelam is closed at the moment.'));return}
   const sites=d.sites||[];
   view.replaceChildren(E('div',{className:'ex-note',role:'status'}),
@@ -40,7 +42,7 @@
 
  async function place(slug){
   view.replaceChildren(E('div',{className:'ex-note',role:'status'}),E('p',{className:'ex-lead'},'Loading\u2026'));
-  let d;try{d=await call(P+'?slug='+encodeURIComponent(slug))}catch(e){return notFound()}
+  let d;try{d=await callT(P+'?slug='+encodeURIComponent(slug))}catch(e){return notFound(e.message==='Place not found'?undefined:e.message)}
   const s=d.site;
   const kids=[
    E('div',{className:'ex-note',role:'status'}),
@@ -49,22 +51,22 @@
    E('div',{className:'ex-place-head'},s.region&&E('span',{className:'ex-chip'},s.region),E('h1',{},s.name),s.summary&&E('p',{className:'ex-place-summary'},s.summary)),
    E('div',{className:'fmt ex-body'},formatText(s.body)),
    s.images&&s.images.length?E('div',{},E('h2',{className:'ex-h2'},'Gallery'),E('div',{className:'ex-gallery'},...s.images.map(id=>E('a',{href:IMG+id,target:'_blank',rel:'noopener'},E('img',{src:IMG+id,alt:s.name+' photo',loading:'lazy'}))))):null,
-   canEdit()&&E('div',{className:'ex-actions'},E('a',{className:'ex-btn ghost',href:'#/tourism/~edit/'+encodeURIComponent(s.slug)},'Edit place'),E('button',{type:'button',className:'ex-btn danger',onclick:async e=>{if(!confirm('Delete this place and its images?'))return;try{await call(P+'/delete',{id:s.id});note('Place deleted.');location.hash='#/tourism'}catch(e){alert(e.message)}}},'Delete place'))];
+   canEdit()&&E('div',{className:'ex-actions'},E('a',{className:'ex-btn ghost',href:'#/tourism/~edit/'+encodeURIComponent(s.slug)},'Edit place'),E('button',{type:'button',className:'ex-btn danger',onclick:async e=>{if(!confirm('Delete this place and its images?'))return;try{await callT(P+'/delete',{id:s.id});note('Place deleted.');location.hash='#/tourism'}catch(e){alert(e.message)}}},'Delete place'))];
   view.replaceChildren(...kids.filter(x=>x!=null&&x!==false));
   showNote(flash);
  }
- function notFound(){
+ function notFound(msg){
   view.replaceChildren(E('div',{className:'ex-note',role:'status'}),
    E('a',{className:'ex-crumb',href:'#/tourism'},'\u2190 Experience Eelam'),
    E('h1',{},'Place not found'),
-   E('p',{className:'ex-lead'},'We could not find that place. It may have been removed.'),
+   E('p',{className:'ex-lead'},msg||'We could not find that place. It may have been removed.'),
    E('div',{className:'ex-actions'},E('a',{className:'ex-btn go',href:'#/tourism'},'Back to Experience Eelam')));
  }
 
  async function editor(slug){
   if(!canEdit()){note('Only the King can edit places.');location.hash='#/tourism';return}
   let s={id:null,slug:'',name:'',region:'',summary:'',body:'',cover:'',images:[]};
-  if(slug){view.replaceChildren(E('p',{className:'ex-lead'},'Loading\u2026'));try{const d=await call(P+'?slug='+encodeURIComponent(slug));s=d.site}catch(e){return notFound()}}
+  if(slug){view.replaceChildren(E('p',{className:'ex-lead'},'Loading\u2026'));try{const d=await callT(P+'?slug='+encodeURIComponent(slug));s=d.site}catch(e){return notFound(e.message==='Place not found'?undefined:e.message)}}
   let cur=renderToken;
   const editing=!!slug;
   const cover={id:s.cover||'',file:null,url:s.cover?IMG+s.cover:''};
@@ -96,7 +98,7 @@
    try{
     let coverId=cover.id;if(cover.file)coverId=await uploadImage(cover.file);
     const imgs=[];for(const g of gallery)imgs.push(g.id||await uploadImage(g.file));
-    const r=await call(P+'/save',{id:s.id||undefined,name:name.value,region:region.value,summary:summary.value,body:body.value,cover:coverId,images:imgs});
+    const r=await callT(P+'/save',{id:s.id||undefined,name:name.value,region:region.value,summary:summary.value,body:body.value,cover:coverId,images:imgs});
     note(editing?'Place saved.':'Place published.');location.hash='#/tourism/'+encodeURIComponent(r.slug);
    }catch(e){msg.textContent=e.message;saveBtn.disabled=false}
   };
@@ -130,22 +132,41 @@
   if(parts[0]==='~edit'&&parts[1])return editor(parts[1]);
   return place(parts[0]);
  }
- function playIntro(){
-  if(introTimer||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
-  const o=E('div',{id:'exIntro','aria-hidden':'true'},
+ function showIntro(){
+  if(introEl||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  clearTimeout(introOutTimer);introOutTimer=0;introShownAt=Date.now();
+  introEl=E('div',{id:'exIntro','aria-hidden':'true'},
    E('div',{className:'ex-intro-mark'},
     E('img',{className:'ex-logo-light',src:'/tourism/experience-eelam-light.png',alt:'',width:2667,height:1269}),
     E('img',{className:'ex-logo-dark',src:'/tourism/experience-eelam-dark.png',alt:'',width:2667,height:1269}),
-    E('span',{className:'ex-intro-line'})));
-  document.body.append(o);
-  introTimer=setTimeout(()=>{o.remove();introTimer=0},1500);
+    E('span',{className:'ex-intro-line'}),
+    E('span',{className:'ex-intro-load'},'Loading\u2026')));
+  document.body.append(introEl);
  }
- function show(){if(!open)playIntro();document.body.classList.add('ex-open');open=true}
- function hide(){clearTimeout(introTimer);introTimer=0;document.getElementById('exIntro')?.remove();document.body.classList.remove('ex-open');open=false}
+ function hideIntro(){
+  if(!introEl)return;
+  const o=introEl,wait=Math.max(0,INTRO_MIN-(Date.now()-introShownAt));
+  clearTimeout(introOutTimer);
+  const out=()=>{if(o.classList.contains('out'))return;o.classList.add('out');introOutTimer=setTimeout(()=>{o.remove();if(introEl===o)introEl=null;introOutTimer=0},INTRO_OUT)};
+  if(wait)introOutTimer=setTimeout(out,wait);else out();
+ }
+ function dropIntro(){clearTimeout(introOutTimer);introOutTimer=0;if(introEl){introEl.remove();introEl=null}}
+ function show(){if(!open)showIntro();document.body.classList.add('ex-open');open=true}
+ function hide(){routeToken++;dropIntro();document.body.classList.remove('ex-open');open=false}
  async function route(){
   await (window.govReady||Promise.resolve());
-  const h=location.hash||'';
-  if(h==='#/tourism'||h.startsWith('#/tourism/')){show();render();scrollTo(0,0)}
+  const h=location.hash||'',tour=h==='#/tourism'||h.startsWith('#/tourism/');
+  if(tour){
+   const first=!open;show();scrollTo(0,0);
+   const tok=++routeToken;let delayed=false,delayTimer=0;
+   if(!first&&introEl){if(introEl.classList.contains('out'))dropIntro();else{clearTimeout(introOutTimer);introOutTimer=0}}
+   if(!first)delayTimer=setTimeout(()=>{if(tok===routeToken&&!introEl){delayed=true;showIntro()}},LOAD_DELAY);
+   const maxTimer=setTimeout(()=>{if(tok===routeToken)hideIntro()},LOAD_MAX);
+   try{await render()}finally{
+    clearTimeout(delayTimer);clearTimeout(maxTimer);
+    if(tok===routeToken&&(first||delayed||introEl))hideIntro();
+   }
+  }
   else if(open){hide();tab='home';say('');draw();scrollTo(0,0)}
  }
  build();
