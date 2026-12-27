@@ -1,4 +1,5 @@
 import{records,KINDS}from'./records.js';
+import{border}from'./border.js';
 import{law}from'./law.js';
 import{election}from'./election.js';
 import{bot,sync}from'./bot.js';
@@ -10,9 +11,9 @@ const send=(code,body)=>Response.json(body,{status:code,headers:{'Cache-Control'
 const text=(v,max=600)=>{if(typeof v!=='string'||!v.trim()||v.length>max)throw Error('Fill in every field');return v.trim()};
 const ua=base=>`DiscordBot (${base}, 1.0)`;
 
-const DEPTS=['citizen','resident','king','immigration','revenue','planning','police','electoral','parliament'],FEATURES=['applications','idcards','news','tourism','business','permits','police','driver','boat','air','parliament','petitions','elections'];
+const DEPTS=['citizen','resident','king','immigration','border','revenue','planning','police','electoral','parliament'],FEATURES=['applications','idcards','news','tourism','business','permits','police','driver','boat','air','border','parliament','petitions','elections'];
 async function config(env){const{results}=await env.DB.prepare('SELECT k,v FROM settings').all(),s=Object.fromEntries(results.map(x=>[x.k,JSON.parse(x.v)]));
- return{guild:s.guild||env.GUILD_ID,roles:{immigration:env.ADMIN_ROLE_IDS||'',...s.roles},features:{applications:true,idcards:true,news:true,tourism:true,business:true,permits:true,police:true,driver:true,boat:true,air:true,parliament:true,petitions:true,elections:true,...s.features},webhook:s.webhook||'',quorum:3,commentDays:5,voteHours:24,...s.rules}}
+ return{guild:s.guild||env.GUILD_ID,roles:{immigration:env.ADMIN_ROLE_IDS||'',...s.roles},features:{applications:true,idcards:true,news:true,tourism:true,business:true,permits:true,police:true,driver:true,boat:true,air:true,border:true,parliament:true,petitions:true,elections:true,...s.features},webhook:s.webhook||'',quorum:3,commentDays:5,voteHours:24,...s.rules}}
 const notify=(cfg,content)=>cfg.webhook?fetch(cfg.webhook,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({content,allowed_mentions:{parse:[]}})}).catch(()=>{}):null;
 const log=(env,who,action)=>env.DB.prepare('INSERT INTO audit(at,who,action) VALUES(?,?,?)').bind(Date.now(),who,action).run();
 const manages=async(api,token,guild)=>{const r=await api('/users/@me/guilds',token);if(!r.ok)return false;const g=(await r.json()).find(x=>x.id===guild);return!!g&&(g.owner||(BigInt(g.permissions)&8n)===8n)};
@@ -59,19 +60,21 @@ async fetch(q,env){try{
  if(q.method==='POST'&&q.headers.get('origin')!==new URL(BASE).origin)return send(403,{error:'Blocked'});
  if(p.startsWith('/api/tourism/'))return await tourismPost({p,q,u,env,s,DB,cfg,king,manage,send,log});
 
- if(p==='/api/me')return send(200,{id:s.id,name:s.name,admin,king,manage,desks:['revenue','planning','police'].filter(d=>king||has(d))});
+ if(p==='/api/me')return send(200,{id:s.id,name:s.name,admin,king,manage,border:!!(king||has('border')||has('immigration')),desks:['revenue','planning','police'].filter(d=>king||has(d))});
  if(p==='/api/audit'){if(!manage&&!king)return send(403,{error:'Not allowed'});return send(200,(await DB.prepare('SELECT * FROM audit ORDER BY id DESC LIMIT 200').all()).results)}
  if(p==='/api/settings'&&q.method==='GET'){if(!manage)return send(403,{error:'Server administrators only'});return send(200,{...cfg,webhook:!!cfg.webhook})}
  if(p==='/api/apps'&&q.method==='GET'){const all=u.searchParams.get('all')&&admin;
   const{results}=await(all?DB.prepare('SELECT data FROM apps'):DB.prepare('SELECT data FROM apps WHERE who=?').bind(s.id)).all();
   return send(200,results.map(x=>JSON.parse(x.data)))}
  if(q.method==='GET'&&p==='/api/records')return records({p,q,u,s,DB,cfg,has,king,send});
+ if(q.method==='GET'&&(p==='/api/border'||p==='/api/border/log'))return border({p,q,u,s,DB,cfg,has,king,send});
  if(q.method!=='POST')return send(404,{error:'Not found'});
  if(p==='/api/upload'){if(!king&&!manage&&!has('parliament'))return send(403,{error:'You cannot upload files'});return await upload({q,u,env,send})}
  const raw=await q.text();if(raw.length>10000)throw Error('Too long');const b=JSON.parse(raw);
  const put=(k,v)=>DB.prepare('INSERT OR REPLACE INTO settings VALUES(?,?)').bind(k,JSON.stringify(v)).run();
  if(p.startsWith('/api/bot/'))return await bot({p,b,s,DB,env,cfg,king,manage,send,log});
  if(p.startsWith('/api/records'))return await records({p,q,u,b,s,DB,cfg,has,king,send,text,log,notify,env});
+ if(p.startsWith('/api/border/'))return await border({p,q,u,b,s,DB,cfg,has,king,send,log,env});
  if(p==='/api/settings'){if(!manage)return send(403,{error:'Server administrators only'});
   const guild=String(b.guild).trim();if(!/^\d{15,22}$/.test(guild))throw Error('Server ID should be a long number');
   if(guild!==cfg.guild&&!await manages(api,s.token,guild))throw Error('You must be an administrator of the new server');
