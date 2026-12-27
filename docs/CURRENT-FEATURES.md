@@ -7,19 +7,20 @@ This note lists what the Kingdom of Eelam portal does today. It describes the co
 - `public/` — static single-page site (`index.html`, `style.css`, `gov.js`, `services.js`, `law.js`, `election.js`, plus the tourism section in `tourism.js`, `tourism.css`, `format.js` and the logos in `public/tourism/`). It talks to the Worker through `/api/*` JSON calls.
 - `worker.js` — Cloudflare Worker. It serves the static files, handles Discord OAuth sign-in, and routes API calls to:
   - `records.js` — business registration, land/building permits, police reports, driver, boat and air licences.
+  - `border.js` — border desk: document check, entry/exit log (`/api/border`, `/api/border/entry`, `/api/border/exit`, `/api/border/log`).
   - `law.js` — Royal Decrees, Bills, Acts, petitions.
   - `election.js` — elections, ballots, counting, challenges.
   - `bot.js` — Discord bot roles (create roles, sync roles, appoint/remove officers).
   - `files.js` — PDF/DOCX upload and download on the `FILES` KV bucket.
   - `tourism.js` — Experience Eelam places, images and editing routes (`/api/tourism`, `/api/tourism/image`, `/api/tourism/save`, `/api/tourism/delete`).
-- `schema.sql` — D1 tables: `apps`, `logins`, `settings`, `news`, `audit`, `records`, `docs`, `marks`, `talk`, `voters`, `ballots`, `granted`, `newsfiles`, `sites` (plus a legacy `sessions` table).
+- `schema.sql` — D1 tables: `apps`, `logins`, `settings`, `news`, `audit`, `records`, `docs`, `marks`, `talk`, `voters`, `ballots`, `granted`, `newsfiles`, `travel`, `sites` (plus a legacy `sessions` table).
 - `.github/workflows/deploy.yml` — GitHub Actions deploy to Cloudflare on push to `main` or manual run.
 - `wrangler.toml` — Worker name `portal`, D1 binding `DB`, KV binding `FILES`, daily cron at 03:17 UTC (runs role sync).
 
 ## Sign-in and roles
 
 - Discord OAuth2 sign-in (`/login`, `/callback`) with `identify guilds guilds.members.read` scopes. Session stored in D1 `logins` table, cookie `sid`.
-- User's Discord roles are refreshed at most once per minute and mapped to site departments: `citizen`, `resident`, `king`, `immigration`, `revenue`, `planning`, `police`, `electoral`, `parliament`.
+- User's Discord roles are refreshed at most once per minute and mapped to site departments: `citizen`, `resident`, `king`, `immigration`, `border`, `revenue`, `planning`, `police`, `electoral`, `parliament`.
 - `king` and `immigration` role holders are site admins. `king`, or a Discord server owner/administrator, can change settings and use the bot.
 - Officer appointment and removal by Discord username.
 
@@ -34,6 +35,7 @@ This note lists what the Kingdom of Eelam portal does today. It describes the co
   - Police report (Police desk).
   - Each has its own statuses, reply/appeal within 14 days, and department officer desks (`/api/records?desk=1`).
   - On the Licences page (same flow and codes): driver licence (`EE-DRV-XXXXXX`, Police desk), boat licence (`EE-BOT-XXXXXX`, Police desk), and air licence (`EE-AIR-XXXXXX`, Planning desk). Each has a class choice and up to five open requests per kind. Approved licence codes can be checked with `/api/check?code=`.
+- **Border desk** (`border.js`, toggle `border`): for border officers (`border` or `immigration` role, or the King). The officer types a code from a passport (`-P`), visa, resident permit, ID card or driver/boat/air licence to see the record: type, name, status, expiry and class. The page can also scan the QR code. A valid document can be logged as an entry, which makes a short entry code (`EE-ENT-XXXXXX`). The traveller can have only one open entry. Typing the entry code, or the document code, at exit closes the record and adds the exit time and officer. The desk shows the recent visits for the document and the last 40 log rows. Every entry and exit is written to the audit log. The `travel` table is created on first use.
 - **News**: admins publish announcements (with optional PDF/DOCX file or HTTPS link). Public `/api/public` returns the latest 20. News can be switched off in settings. News bodies use the shared Discord-style formatter.
 - **Experience Eelam (tourism)**: a separate branded section with its own Tourism tab in the bottom menu (the tab shows the Experience Eelam logo), controlled by the `features.tourism` toggle. The bottom menu stays visible inside the section, so the Tourism tab returns there and the other tabs leave the section. There is no separate back button.
   - Its own header with the Experience Eelam wordmark (light and dark versions swap with the colour theme), its own teal/sand/gold palette and dark mode.
