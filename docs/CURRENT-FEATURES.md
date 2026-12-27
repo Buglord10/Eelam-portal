@@ -6,7 +6,7 @@ This note lists what the Kingdom of Eelam portal does today. It describes the co
 
 - `public/` — static single-page site (`index.html`, `style.css`, `gov.js`, `services.js`, `law.js`, `election.js`, plus the tourism section in `tourism.js`, `tourism.css`, `format.js` and the logos in `public/tourism/`). It talks to the Worker through `/api/*` JSON calls.
 - `worker.js` — Cloudflare Worker. It serves the static files, handles Discord OAuth sign-in, and routes API calls to:
-  - `records.js` — business registration, land/building permits, police reports.
+  - `records.js` — business registration, land/building permits, police reports, driver, boat and air licences.
   - `law.js` — Royal Decrees, Bills, Acts, petitions.
   - `election.js` — elections, ballots, counting, challenges.
   - `bot.js` — Discord bot roles (create roles, sync roles, appoint/remove officers).
@@ -32,6 +32,7 @@ This note lists what the Kingdom of Eelam portal does today. It describes the co
   - Land claim or building permit (Planning desk). A plot within 300 m of Colombo Castle needs the King's consent.
   - Police report (Police desk).
   - Each has its own statuses, reply/appeal within 14 days, and department officer desks (`/api/records?desk=1`).
+  - Licences (same flow and codes): driver licence (`EE-DRV-XXXXXX`, Police desk), boat licence (`EE-BOT-XXXXXX`, Police desk), and air licence (`EE-AIR-XXXXXX`, Planning desk). Each has a class choice and up to five open requests per kind. Approved licence codes can be checked with `/api/check?code=`.
 - **News**: admins publish announcements (with optional PDF/DOCX file or HTTPS link). Public `/api/public` returns the latest 20. News can be switched off in settings. News bodies use the shared Discord-style formatter.
 - **Experience Eelam (tourism)**: a separate branded section reached from Services → Experience Eelam, controlled by the `features.tourism` toggle.
   - Its own header with the Experience Eelam wordmark (light and dark versions swap with the colour theme), its own teal/sand/gold palette and dark mode, and a "Back to Eelam-Gov" button on every screen.
