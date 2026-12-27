@@ -5,15 +5,16 @@ const R={business:{label:'Register a business',dept:'revenue',feature:'business'
  boat:{label:'Boat licence',dept:'police',feature:'boat',statuses:['Approved','Refused','More information needed'],fields:{title:'Full name',lclass:['Licence class','Inshore boat','Harbour and marina','Fishing boat','Large vessel'],place:'Home harbour or town',detail:'Experience, boat details and where you will use it'}},
  air:{label:'Air licence',dept:'planning',feature:'air',statuses:['Approved','Refused','More information needed'],fields:{title:'Full name',lclass:['Licence class','Light aircraft','Helicopter','Commercial pilot','Drone operator'],place:'Home airfield or town',detail:'Training, hours flown and what you plan to fly'}}};
 const name=f=>Array.isArray(f)?f[0]:f;
+const LIC=['driver','boat','air'],isLic=k=>LIC.includes(k);
 const choose=(label,opts,on)=>el('select',{'aria-label':label,onchange:e=>on(e.target.value)},...opts.map(([v,l])=>el('option',{value:v},l)));
 function item(a){return el('div',{className:'item'},el('div',{className:'code'},a.code),el('div',{},a.fields.title),el('div',{className:'status-line'},pill(a.status)),el('div',{className:'mu'},`${R[a.kind].label}, sent ${day(a.sent)}`),a.note&&el('div',{},'Officer: '+a.note))}
-pages.services=async function(){const open=Object.entries(R).filter(([,k])=>pub.features[k.feature]),mine=await call('/api/records'),holder=el('div');
+pages.services=async function(cat){const lic=cat==='licences',open=Object.entries(R).filter(([k,v])=>pub.features[v.feature]&&isLic(k)===lic),mine=(await call('/api/records')).filter(a=>isLic(a.kind)===lic),holder=el('div'),again=()=>pages.services(cat);
  const form=kind=>{if(!R[kind])return;const f=el('form',{},...Object.entries(R[kind].fields).map(([n,l])=>Array.isArray(l)?el('label',{},l[0],el('select',{name:n},...l.slice(1).map(o=>el('option',{value:o},o)))):field(l,n,n==='detail')),el('div',{className:'row'},el('button',{className:'go'},'Submit')));
   f.querySelectorAll('[name=detail]').forEach(e=>e.maxLength=1500);
-  f.onsubmit=async e=>{e.preventDefault();try{const{code}=await call('/api/records',{kind,...Object.fromEntries(new FormData(f))});await pages.services();say(`Submitted. Your code is ${code}.`)}catch(e){say(e.message)}};holder.replaceChildren(f)};
- head('services','Government services',...(open.length?[choose('Service',open.map(([k,v])=>[k,v.label]),form),holder]:[el('p',{},'No services are open.')]),el('h2',{},'My submissions'),...mine.map(a=>{const c=item(a);
+  f.onsubmit=async e=>{e.preventDefault();try{const{code}=await call('/api/records',{kind,...Object.fromEntries(new FormData(f))});await again();say(`Submitted. Your code is ${code}.`)}catch(e){say(e.message)}};holder.replaceChildren(f)};
+ head('services',lic?'Licences':'Business, permits and police',...(open.length?[choose('Service',open.map(([k,v])=>[k,v.label]),form),holder]:[el('p',{},'No services are open.')]),el('h2',{},'My submissions'),...mine.map(a=>{const c=item(a);
   if(a.status==='More information needed'||(['Refused','Closed, no action'].includes(a.status)&&Date.now()<a.decidedAt+14*864e5)){const i=el('textarea',{maxLength:600,'aria-label':'Your reply'});
-   c.append(i,button(a.status==='More information needed'?'Send reply':'Appeal',async()=>{await call('/api/records/reply',{code:a.code,reply:i.value});await pages.services();say('Sent.')}))}return c}));form(open[0]?.[0])};
+   c.append(i,button(a.status==='More information needed'?'Send reply':'Appeal',async()=>{await call('/api/records/reply',{code:a.code,reply:i.value});await again();say('Sent.')}))}return c}));form(open[0]?.[0])};
 pages.offices=async function(){const all=await call('/api/records?desk=1'),box=el('div');let q='',kind='';
  const show=()=>{const found=all.filter(a=>(!kind||a.kind===kind)&&(a.code+' '+a.discord+' '+a.fields.title).toLowerCase().includes(q.toLowerCase()));
   box.replaceChildren(el('p',{className:'mu'},`${found.length} found`),...found.map(a=>{const c=item(a),note=el('textarea',{maxLength:600,placeholder:'Note (required unless approving)','aria-label':'Officer note'});

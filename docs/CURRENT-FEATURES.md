@@ -27,12 +27,12 @@ This note lists what the Kingdom of Eelam portal does today. It describes the co
 
 - **Visas and citizenship applications** (`/api/apps`): visitor, business, diplomatic, work, resident permits and citizenship. Users get a code (`EE-x-XXXXXX`), track status, reply to requests for more information, and ask for a review after a refusal (within 14 days). Officers search and approve, refuse, or ask for more. Approved citizen/resident applications sync Discord roles.
 - **My documents and QR verification**: approved applications produce printable ID card / permit cards with QR codes. Approved driver, boat and air licences produce printable licence cards with the same layout: flag, name, class, code and a QR code. Approved citizens can issue a passport (`-P` code, 182 days). `/api/check?code=` verifies an application code, passport code, or approved business/permit record; the page can also scan a QR code with the camera.
-- **Government services** (`/api/records`):
+- **Government services** (`/api/records`). The Services menu has two separate pages: **Business, permits and police**, and **Licences**. Each page lists only its own services and its own submissions.
   - Business registration (Revenue desk).
   - Land claim or building permit (Planning desk). A plot within 300 m of Colombo Castle needs the King's consent.
   - Police report (Police desk).
   - Each has its own statuses, reply/appeal within 14 days, and department officer desks (`/api/records?desk=1`).
-  - Licences (same flow and codes): driver licence (`EE-DRV-XXXXXX`, Police desk), boat licence (`EE-BOT-XXXXXX`, Police desk), and air licence (`EE-AIR-XXXXXX`, Planning desk). Each has a class choice and up to five open requests per kind. Approved licence codes can be checked with `/api/check?code=`.
+  - On the Licences page (same flow and codes): driver licence (`EE-DRV-XXXXXX`, Police desk), boat licence (`EE-BOT-XXXXXX`, Police desk), and air licence (`EE-AIR-XXXXXX`, Planning desk). Each has a class choice and up to five open requests per kind. Approved licence codes can be checked with `/api/check?code=`.
 - **News**: admins publish announcements (with optional PDF/DOCX file or HTTPS link). Public `/api/public` returns the latest 20. News can be switched off in settings. News bodies use the shared Discord-style formatter.
 - **Experience Eelam (tourism)**: a separate branded section reached from Services → Experience Eelam, controlled by the `features.tourism` toggle.
   - Its own header with the Experience Eelam wordmark (light and dark versions swap with the colour theme), its own teal/sand/gold palette and dark mode, and a "Back to Eelam-Gov" button on every screen.
