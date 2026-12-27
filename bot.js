@@ -1,4 +1,4 @@
-const NAMES={citizen:'Citizen',resident:'Resident',immigration:'Immigration Officer',revenue:'Revenue Officer',planning:'Planning Officer',police:'Police',electoral:'Electoral Commission',parliament:'Member of Parliament'};
+const NAMES={citizen:'Citizen',resident:'Resident',immigration:'Immigration Officer',border:'Border Officer',revenue:'Revenue Officer',planning:'Planning Officer',police:'Police',electoral:'Electoral Commission',parliament:'Member of Parliament'};
 const first=(cfg,k)=>(cfg.roles[k]||'').split(',')[0].trim();
 const api=(env,path,method,body)=>fetch('https://discord.com/api/v10'+path,{method,headers:{Authorization:'Bot '+env.DISCORD_BOT_TOKEN,'Content-Type':'application/json','User-Agent':'DiscordBot (eelam-portal, 1.0)'},body:body&&JSON.stringify(body)});
 
