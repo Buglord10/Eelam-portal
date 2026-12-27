@@ -1,3 +1,16 @@
+// Web app setup: manifest link, Apple tags and the service worker.
+(function(){
+ const h=document.head,add=(tag,attrs,key)=>{if(!h.querySelector(key))h.append(Object.assign(document.createElement(tag),attrs))};
+ add('meta',{name:'theme-color',content:'#8D153A'},'meta[name="theme-color"]');
+ add('meta',{name:'mobile-web-app-capable',content:'yes'},'meta[name="mobile-web-app-capable"]');
+ add('meta',{name:'apple-mobile-web-app-capable',content:'yes'},'meta[name="apple-mobile-web-app-capable"]');
+ add('meta',{name:'apple-mobile-web-app-title',content:'Eelam-Gov'},'meta[name="apple-mobile-web-app-title"]');
+ add('meta',{name:'apple-mobile-web-app-status-bar-style',content:'default'},'meta[name="apple-mobile-web-app-status-bar-style"]');
+ add('link',{rel:'manifest',href:'/manifest.webmanifest'},'link[rel="manifest"]');
+ add('link',{rel:'apple-touch-icon',sizes:'180x180',href:'/apple-touch-icon.png'},'link[rel="apple-touch-icon"]');
+ add('link',{rel:'icon',type:'image/png',sizes:'192x192',href:'/icons/icon-192.png'},'link[rel="icon"]');
+ if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{});
+})();
 // Safe Discord-style text formatter. Builds DOM nodes, never raw HTML.
 (function(){
  const mk=(t,a={},...k)=>{const e=document.createElement(t);for(const[n,v]of Object.entries(a))n in e?e[n]=v:e.setAttribute(n,v);e.append(...k.filter(x=>x!=null&&x!==false&&x!==''));return e};
