@@ -10,9 +10,9 @@ const send=(code,body)=>Response.json(body,{status:code,headers:{'Cache-Control'
 const text=(v,max=600)=>{if(typeof v!=='string'||!v.trim()||v.length>max)throw Error('Fill in every field');return v.trim()};
 const ua=base=>`DiscordBot (${base}, 1.0)`;
 
-const DEPTS=['citizen','resident','king','immigration','revenue','planning','police','electoral','parliament'],FEATURES=['applications','idcards','news','tourism','business','permits','police','parliament','petitions','elections'];
+const DEPTS=['citizen','resident','king','immigration','revenue','planning','police','electoral','parliament'],FEATURES=['applications','idcards','news','tourism','business','permits','police','driver','boat','air','parliament','petitions','elections'];
 async function config(env){const{results}=await env.DB.prepare('SELECT k,v FROM settings').all(),s=Object.fromEntries(results.map(x=>[x.k,JSON.parse(x.v)]));
- return{guild:s.guild||env.GUILD_ID,roles:{immigration:env.ADMIN_ROLE_IDS||'',...s.roles},features:{applications:true,idcards:true,news:true,tourism:true,business:true,permits:true,police:true,parliament:true,petitions:true,elections:true,...s.features},webhook:s.webhook||'',quorum:3,commentDays:5,voteHours:24,...s.rules}}
+ return{guild:s.guild||env.GUILD_ID,roles:{immigration:env.ADMIN_ROLE_IDS||'',...s.roles},features:{applications:true,idcards:true,news:true,tourism:true,business:true,permits:true,police:true,driver:true,boat:true,air:true,parliament:true,petitions:true,elections:true,...s.features},webhook:s.webhook||'',quorum:3,commentDays:5,voteHours:24,...s.rules}}
 const notify=(cfg,content)=>cfg.webhook?fetch(cfg.webhook,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({content,allowed_mentions:{parse:[]}})}).catch(()=>{}):null;
 const log=(env,who,action)=>env.DB.prepare('INSERT INTO audit(at,who,action) VALUES(?,?,?)').bind(Date.now(),who,action).run();
 const manages=async(api,token,guild)=>{const r=await api('/users/@me/guilds',token);if(!r.ok)return false;const g=(await r.json()).find(x=>x.id===guild);return!!g&&(g.owner||(BigInt(g.permissions)&8n)===8n)};

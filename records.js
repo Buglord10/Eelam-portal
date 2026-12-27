@@ -1,6 +1,9 @@
 export const KINDS={business:{prefix:'BUS',dept:'revenue',feature:'business',good:'Registered',statuses:['Registered','Refused','More information needed'],fields:['title','activity','place','owners']},
  permit:{prefix:'PER',dept:'planning',feature:'permits',good:'Approved',statuses:['Approved','Refused','More information needed'],fields:['title','ptype','heritage','place','size','detail']},
- report:{prefix:'POL',dept:'police',feature:'police',statuses:['Under investigation','Resolved','Closed, no action','More information needed'],fields:['title','place','detail']}};
+ report:{prefix:'POL',dept:'police',feature:'police',statuses:['Under investigation','Resolved','Closed, no action','More information needed'],fields:['title','place','detail']},
+ driver:{prefix:'DRV',dept:'police',feature:'driver',good:'Approved',statuses:['Approved','Refused','More information needed'],fields:['title','lclass','place','detail']},
+ boat:{prefix:'BOT',dept:'police',feature:'boat',good:'Approved',statuses:['Approved','Refused','More information needed'],fields:['title','lclass','place','detail']},
+ air:{prefix:'AIR',dept:'planning',feature:'air',good:'Approved',statuses:['Approved','Refused','More information needed'],fields:['title','lclass','place','detail']}};
 const reviewable=a=>['Refused','Closed, no action'].includes(a.status)&&Date.now()<a.decidedAt+14*864e5;
 
 export async function records({p,q,u,b,s,DB,cfg,has,king,send,text,log,notify,env}){
