@@ -62,5 +62,8 @@ draw=async function(arg){stop();const G=groups(),parent=Object.keys(G).find(k=>G
  const view=tab.startsWith('g:')?'hub':tab;for(const k of ids)$(k).hidden=k!==view;
  try{if(view==='hub')head('hub',G[section][0],...G[section][1].map(([k,title,desc])=>el('button',{type:'button',className:'link',onclick:()=>go(k)},title,el('span',{},desc))));
   else if(tab==='mine'){await load();mine()}else if(tab==='desk'){await load();desk()}else if(tab!=='apply')await pages[tab](arg)}catch(e){say(e.message)}};
+const slowTimer=setTimeout(()=>document.body.classList.add('slow'),6000),
+ bootTimer=setTimeout(()=>{document.body.classList.remove('slow');document.body.classList.add('ready');say('The site is taking too long to load. Refresh to try again.')},15000);
 window.govReady=(async()=>{try{pub=await call('/api/public')}catch{say('The site could not load. Refresh to try again.')}try{me=await call('/api/me');form()}catch{}
- const code=new URLSearchParams(location.search).get('check');tab=code?'check':'home';draw(code)})();
+ const code=new URLSearchParams(location.search).get('check');tab=code?'check':'home';
+ try{await draw(code)}finally{clearTimeout(slowTimer);clearTimeout(bootTimer);document.body.classList.remove('slow');document.body.classList.add('ready')}})();
