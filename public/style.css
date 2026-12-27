@@ -125,5 +125,13 @@ details{margin-top:12px}summary{cursor:pointer;font-weight:600;padding:8px 0}
 video{width:100%;border-radius:16px}
 
 
+/* loading screen (shown until the portal is ready) */
+body:not(.ready)::before{content:'';position:fixed;inset:0;z-index:200;background:var(--bg)}
+body:not(.ready)::after{content:'Loading the portal…';position:fixed;inset:0;z-index:201;display:flex;align-items:center;justify-content:center;padding-top:64px;text-align:center;color:var(--mu);font-weight:600;letter-spacing:.02em;pointer-events:none;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Ccircle cx='18' cy='18' r='15' fill='none' stroke='%23e7e3d9' stroke-width='4'/%3E%3Ccircle cx='18' cy='18' r='15' fill='none' stroke='%23006A44' stroke-width='4' stroke-linecap='round' stroke-dasharray='71 24'%3E%3CanimateTransform attributeName='transform' type='rotate' from='0 18 18' to='360 18 18' dur='0.9s' repeatCount='indefinite'/%3E%3C/circle%3E%3C/svg%3E") center calc(50% - 26px)/36px 36px no-repeat}
+body.slow:not(.ready)::after{content:'Still loading… Check your connection.'}
+@media(prefers-color-scheme:dark){body:not(.ready)::after{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Ccircle cx='18' cy='18' r='15' fill='none' stroke='%23372f33' stroke-width='4'/%3E%3Ccircle cx='18' cy='18' r='15' fill='none' stroke='%233fa375' stroke-width='4' stroke-linecap='round' stroke-dasharray='71 24'%3E%3CanimateTransform attributeName='transform' type='rotate' from='0 18 18' to='360 18 18' dur='0.9s' repeatCount='indefinite'/%3E%3C/circle%3E%3C/svg%3E")}}
+@keyframes textPulse{0%,100%{opacity:.45}50%{opacity:1}}
+main>section:empty::after{content:'Loading…';display:block;padding:26px 2px;color:var(--mu);font-weight:600;animation:textPulse 1.4s ease-in-out infinite}
+
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important;scroll-behavior:auto!important}}
 @media print{header,#nav,#msg,#back,button{display:none!important}body{padding-bottom:0;background:#fff}main{max-width:none;padding:0}.card{break-inside:avoid;box-shadow:inset 0 0 0 4px #fff,inset 0 0 0 5.5px #d9a91f;border:1px solid #d9a91f}section{animation:none!important}}
