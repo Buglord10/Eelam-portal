@@ -17,8 +17,8 @@ card=function(x){const t=T[x.type];return el('div',{className:'item'},el('div',{
 const button=(label,fn,cls)=>el('button',{type:'button',className:cls||'',onclick:async()=>{try{await fn()}catch(e){say(e.message)}}},label);
 function picker(){const file=el('input',{type:'file',accept:'.pdf,.docx','aria-label':'Attach a PDF or Word file'}),link=el('input',{type:'url',placeholder:'Or paste a Google Docs link','aria-label':'Document link'});
  return{node:el('div',{},el('label',{},'Attach a PDF or Word file',file),el('label',{},'Document link',link)),async get(){const out={link:link.value},f=file.files[0];
-  if(f){say('Uploading\u2026');const r=await fetch('/api/upload?name='+encodeURIComponent(f.name),{method:'POST',body:f}),j=await r.json();if(!r.ok)throw Error(j.error);out.file=j.id}return out}}}
-const attached=d=>el('div',{},d.file&&el('p',{},el('a',{href:'/api/file/'+d.file,target:'_blank',rel:'noopener'},'\ud83d\udcc4 '+d.name)),d.link&&/^https:\/\//.test(d.link)&&el('p',{},el('a',{href:d.link,target:'_blank',rel:'noopener'},'\ud83d\udd17 Open linked document')));
+  if(f){say('Uploading…');const r=await fetch('/api/upload?name='+encodeURIComponent(f.name),{method:'POST',body:f}),j=await r.json();if(!r.ok)throw Error(j.error);out.file=j.id}return out}}}
+const attached=d=>el('div',{},d.file&&el('p',{},el('a',{href:'/api/file/'+d.file,target:'_blank',rel:'noopener'},'📄 '+d.name)),d.link&&/^https:\/\//.test(d.link)&&el('p',{},el('a',{href:d.link,target:'_blank',rel:'noopener'},'🔗 Open linked document')));
 const stop=()=>{cam?.getTracks().forEach(t=>t.stop());cam=null};
 const pages={
 home(){const jump=k=>{tab=k;say('');draw();scrollTo(0,0)};
@@ -32,7 +32,7 @@ async cards(){await load();const out=[];for(const a of list.filter(x=>x.status==
   if(a.type==='citizen')out.push(a.passportUntil>Date.now()?make('Passport',a.code+'-P',a.passportUntil):button('Issue my passport',async()=>{await call('/api/passport',{code:a.code});await pages.cards()}))}
  head('cards','My documents',...(out.length?[...out,button('Print or save as PDF',()=>print())]:[el('p',{},'Documents appear here once an application is approved.')]))},
 check(code){if(!(me&&me.admin)){say('Only immigration officers can check documents.');return}const input=el('input',{placeholder:'EE-CIT-XXXXXX','aria-label':'Document code',value:code||''}),out=el('div'),video=el('video',{playsInline:true,muted:true,hidden:true});
- const run=async()=>{const r=await call('/api/check?code='+encodeURIComponent(input.value));out.replaceChildren(el('div',{className:'item'},el('h2',{},r.valid?'\u2714 Valid':'\u2718 Not valid'),el('div',{className:'code'},r.code),r.type&&el('div',{},({passport:'Passport',business:'Registered business',permit:'Approved permit'})[r.type]||T[r.type][0]),r.name&&el('div',{},`${r.name}: ${r.status}`)))};
+ const run=async()=>{const r=await call('/api/check?code='+encodeURIComponent(input.value));out.replaceChildren(el('div',{className:'item'},el('h2',{},r.valid?'✔ Valid':'✘ Not valid'),el('div',{className:'code'},r.code),r.type&&el('div',{},({passport:'Passport',business:'Registered business',permit:'Approved permit'})[r.type]||T[r.type][0]),r.name&&el('div',{},`${r.name}: ${r.status}`)))};
  const scan=async()=>{stop();cam=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}});video.srcObject=cam;video.hidden=false;await video.play();const cv=document.createElement('canvas'),g=cv.getContext('2d',{willReadFrequently:true});
   const tick=()=>{if(!cam)return;if(video.videoWidth){cv.width=video.videoWidth;cv.height=video.videoHeight;g.drawImage(video,0,0);const hit=jsQR(g.getImageData(0,0,cv.width,cv.height).data,cv.width,cv.height),m=hit?.data.match(/EE-[A-Z]{3}-[A-Z0-9]{6}(-P)?/);if(m){stop();video.hidden=true;input.value=m[0];run();return}}requestAnimationFrame(tick)};tick()};
  head('check','Check a document',input,el('div',{className:'row'},button('Check',run,'go'),button('Scan with camera',scan)),video,out);if(code)run()},
@@ -58,7 +58,7 @@ draw=async function(arg){stop();const G=groups(),parent=Object.keys(G).find(k=>G
  const go=k=>{tab=k;say('');draw();scrollTo(0,0)};
  $('nav').replaceChildren(...[['home','Home'],...Object.entries(G).filter(([,v])=>v[1].length).map(([k,v])=>['g:'+k,v[0]])].map(([k,l])=>el('button',{'aria-pressed':String(k===(section==='home'?'home':'g:'+section)),onclick:()=>go(k)},navIcon(k==='home'?'home':k.slice(2)),el('span',{},l))));
  $('account').replaceChildren(me?el('span',{className:'mu'},me.name):button('Sign in',()=>{location.href='/login'},'go'));
- $('back').hidden=!parent;if(parent){$('back').textContent='\u2039 '+G[parent][0];$('back').onclick=()=>go('g:'+parent)}
+ $('back').hidden=!parent;if(parent){$('back').textContent='‹ '+G[parent][0];$('back').onclick=()=>go('g:'+parent)}
  const view=tab.startsWith('g:')?'hub':tab;for(const k of ids)$(k).hidden=k!==view;
  try{if(view==='hub')head('hub',G[section][0],...G[section][1].map(([k,title,desc])=>el('button',{type:'button',className:'link',onclick:()=>go(k)},title,el('span',{},desc))));
   else if(tab==='mine'){await load();mine()}else if(tab==='desk'){await load();desk()}else if(tab!=='apply')await pages[tab](arg)}catch(e){say(e.message)}};
