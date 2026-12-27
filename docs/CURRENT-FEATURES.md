@@ -26,7 +26,7 @@ This note lists what the Kingdom of Eelam portal does today. It describes the co
 ## Pages and features
 
 - **Visas and citizenship applications** (`/api/apps`): visitor, business, diplomatic, work, resident permits and citizenship. Users get a code (`EE-x-XXXXXX`), track status, reply to requests for more information, and ask for a review after a refusal (within 14 days). Officers search and approve, refuse, or ask for more. Approved citizen/resident applications sync Discord roles.
-- **Account menu**: the signed-in user name sits in the header as a round avatar with the first letter, the user name and an Account label. Choose it to open a dropdown with My applications and My documents. The bottom menu has no Account tab.
+- **User name**: the signed-in user name sits in the header as a round avatar with the first letter and the user name. It is not a button. Account is a tab in the bottom menu with My applications and My documents.
 - **My documents and QR verification**: approved applications produce printable ID card / permit cards with QR codes. Approved driver, boat and air licences produce printable licence cards with the same layout: flag, name, class, code and a QR code. Approved citizens can issue a passport (`-P` code, 182 days). `/api/check?code=` verifies an application code, passport code, or approved business/permit record; the page can also scan a QR code with the camera.
 - **Government services** (`/api/records`). The Services menu has two separate pages: **Business, permits and police**, and **Licences**. Each page lists only its own services and its own submissions.
   - Business registration (Revenue desk).
