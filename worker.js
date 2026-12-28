@@ -13,7 +13,7 @@ const text=(v,max=600)=>{if(typeof v!=='string'||!v.trim()||v.length>max)throw E
 const ua=base=>`DiscordBot (${base}, 1.0)`;
 
 const DEPTS=['citizen','resident','king','immigration','border','revenue','planning','police','electoral','parliament'],FEATURES=['applications','idcards','news','tourism','business','permits','police','driver','boat','air','border','parliament','petitions','elections'];
-const HOOKS=['news','applications','parliament','elections','records'];
+const HOOKS=['news','applications','parliament','elections','records'],HOOK_NAMES={news:'News and announcements',applications:'Applications',parliament:'Parliament, Bills and petitions',elections:'Elections',records:'Business, permits and licences'},HOOK_RE=/^https:\/\/(?:(?:canary|ptb)\.)?discord(?:app)?\.com\/api(?:\/v\d+)?\/webhooks\/\d+\/[\w-]+\/?(?:\?.*)?$/i;
 async function config(env){const{results}=await env.DB.prepare('SELECT k,v FROM settings').all(),s=Object.fromEntries(results.map(x=>[x.k,JSON.parse(x.v)]));
  const webhooks=Object.fromEntries(HOOKS.map(k=>[k,s.webhooks?.[k]||s.webhook||'']));
  return{guild:s.guild||env.GUILD_ID,roles:{immigration:env.ADMIN_ROLE_IDS||'',...s.roles},features:{applications:true,idcards:true,news:true,tourism:true,business:true,permits:true,police:true,driver:true,boat:true,air:true,border:true,parliament:true,petitions:true,elections:true,...s.features},webhooks,quorum:3,commentDays:5,voteHours:24,...s.rules}}
@@ -92,9 +92,11 @@ async fetch(q,env){try{
   const guild=String(b.guild).trim();if(!/^\d{15,22}$/.test(guild))throw Error('Server ID should be a long number');
   if(guild!==cfg.guild&&!await manages(api,s.token,guild))throw Error('You must be an administrator of the new server');
   const roles={};for(const d of DEPTS){roles[d]=String(b.roles[d]||'').replace(/\s/g,'');if(!/^(\d{15,22}(,\d{15,22})*)?$/.test(roles[d]))throw Error('Check the role IDs for '+d)}
-  const hooks={};for(const k of HOOKS){const v=String(b.webhooks?.[k]||'').trim();if(v&&!/^https:\/\/discord\.com\/api\/webhooks\/\d+\/[\w-]+$/.test(v))throw Error('Check the webhook address for '+k);hooks[k]=v}
+  const clear=Array.isArray(b.clearWebhooks)?b.clearWebhooks:[],hooks={};for(const k of HOOKS){const v=String(b.webhooks?.[k]||'').trim();
+   if(b.removeWebhooks||clear.includes(k)){hooks[k]='';continue}
+   if(v){if(!HOOK_RE.test(v))throw Error('Check the webhook address for '+HOOK_NAMES[k]);hooks[k]=v.replace(/\/?(?:\?.*)?$/,'')}else hooks[k]=cfg.webhooks[k]||''}
   const rules={};for(const[k,min,max]of[['quorum',1,50],['commentDays',0,30],['voteHours',0,168]]){const n=Number(b.rules?.[k]);if(!Number.isInteger(n)||n<min||n>max)throw Error(`Check ${k}: ${min} to ${max}`);rules[k]=n}
-  await put('rules',rules);await put('guild',guild);await put('roles',roles);await put('features',Object.fromEntries(FEATURES.map(f=>[f,!!b.features[f]])));await put('webhooks',Object.fromEntries(HOOKS.map(k=>[k,b.removeWebhooks?'':hooks[k]])));await DB.prepare("DELETE FROM settings WHERE k='webhook'").run();
+  await put('rules',rules);await put('guild',guild);await put('roles',roles);await put('features',Object.fromEntries(FEATURES.map(f=>[f,!!b.features[f]])));await put('webhooks',hooks);await DB.prepare("DELETE FROM settings WHERE k='webhook'").run();
   await DB.prepare('UPDATE logins SET checked=0').run();await log(env,s.name,'Changed settings');return send(200,{})}
  if(p==='/api/test'){if(!manage)return send(403,{error:'Server administrators only'});const sent=await Promise.all(HOOKS.map(k=>notify(cfg,k,'Test message from the Eelam government website ('+k+').')));if(!sent.some(r=>r&&r.ok))throw Error('No message sent. Save a webhook first.');return send(200,{})}
  if(p==='/api/news'){if(!king&&!manage)return send(403,{error:'Not allowed'});const title=text(b.title,120);
