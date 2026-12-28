@@ -17,12 +17,6 @@ jobs:
       GUILD_ID: ${{ vars.GUILD_ID }}
       ADMIN_ROLE_IDS: ${{ secrets.ADMIN_ROLE_IDS }}
       BASE_URL: ${{ vars.BASE_URL }}
-      APPLE_PASS_TYPE_ID: ${{ secrets.APPLE_PASS_TYPE_ID }}
-      APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
-      APPLE_PASS_CERT: ${{ secrets.APPLE_PASS_CERT }}
-      APPLE_PASS_KEY: ${{ secrets.APPLE_PASS_KEY }}
-      GOOGLE_WALLET_ISSUER_ID: ${{ secrets.GOOGLE_WALLET_ISSUER_ID }}
-      GOOGLE_WALLET_KEY: ${{ secrets.GOOGLE_WALLET_KEY }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -48,9 +42,4 @@ jobs:
         run: |
           for n in DISCORD_CLIENT_ID GUILD_ID ADMIN_ROLE_IDS BASE_URL DISCORD_CLIENT_SECRET; do
             printf '%s' "${!n}" | npx --yes wrangler@4 secret put "$n"
-          done
-      - name: Store wallet configuration (optional)
-        run: |
-          for n in APPLE_PASS_TYPE_ID APPLE_TEAM_ID APPLE_PASS_CERT APPLE_PASS_KEY GOOGLE_WALLET_ISSUER_ID GOOGLE_WALLET_KEY; do
-            if [ -n "${!n}" ]; then printf '%s' "${!n}" | npx --yes wrangler@4 secret put "$n"; fi
           done

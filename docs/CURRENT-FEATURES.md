@@ -4,7 +4,7 @@ This note lists what the Kingdom of Eelam portal does today. It describes the co
 
 ## Stack and layout
 
-- `public/` — static single-page site (`index.html`, `style.css`, `gov.js`, `services.js`, `law.js`, `election.js`, plus the tourism section in `tourism.js`, `tourism.css`, `format.js` and the logos in `public/tourism/`; `extra.js` and `extra.css` add the statistics page, the document wallet and the colour theme, loaded by `format.js` after `gov.js`). It talks to the Worker through `/api/*` JSON calls. It is also a web app: `manifest.webmanifest`, service worker `sw.js`, and icons in `public/icons/` plus `public/apple-touch-icon.png`.
+- `public/` — static single-page site (`index.html`, `style.css`, `gov.js`, `services.js`, `law.js`, `election.js`, plus the tourism section in `tourism.js`, `tourism.css`, `format.js` and the logos in `public/tourism/`; `extra.js` and `extra.css` add the statistics page, the offline copy of My documents and the colour theme, loaded by `format.js` after `gov.js`). It talks to the Worker through `/api/*` JSON calls. It is also a web app: `manifest.webmanifest`, service worker `sw.js`, and icons in `public/icons/` plus `public/apple-touch-icon.png`.
 - `worker.js` — Cloudflare Worker. It serves the static files, handles Discord OAuth sign-in, and routes API calls to:
   - `records.js` — business registration, land/building permits, police reports, driver, boat and air licences.
   - `border.js` — border desk: document check, entry/exit log (`/api/border`, `/api/border/entry`, `/api/border/exit`, `/api/border/log`).
@@ -14,7 +14,6 @@ This note lists what the Kingdom of Eelam portal does today. It describes the co
   - `files.js` — PDF/DOCX upload and download on the `FILES` KV bucket.
   - `tourism.js` — Experience Eelam places, images and editing routes (`/api/tourism`, `/api/tourism/image`, `/api/tourism/save`, `/api/tourism/delete`).
   - `stats.js` — public statistics: counts only, at `/api/stats`.
-  - `wallet.js` — document wallet: `/api/wallet/status`, `/api/wallet/apple` (`.pkpass` file) and `/api/wallet/google` (save link).
 - `schema.sql` — D1 tables: `apps`, `logins`, `settings`, `news`, `audit`, `records`, `docs`, `marks`, `talk`, `voters`, `ballots`, `granted`, `newsfiles`, `travel`, `sites` (plus a legacy `sessions` table).
 - `.github/workflows/deploy.yml` — GitHub Actions deploy to Cloudflare on push to `main` or manual run.
 - `wrangler.toml` — Worker name `portal`, D1 binding `DB`, KV binding `FILES`, daily cron at 03:17 UTC (runs role sync).
@@ -56,9 +55,7 @@ This note lists what the Kingdom of Eelam portal does today. It describes the co
 - **Discord role sync**: daily cron and after decisions/certification. The bot gives and removes only the roles the site manages.
 - **Add to Home Screen**: the site can be installed as an app on iPhone and Android. `format.js` (loaded on every page) adds the manifest link, the theme colour and the Apple web app meta tags to the page head, and registers `sw.js`. The service worker caches the page shell for offline use and skips `/api/` calls. The manifest uses the flag icon (192 and a maskable 512). The root `apple-touch-icon.png` (180) is the icon for iOS.
 - **Government in numbers (statistics)**: a public page from the Home tile "Government in numbers". `extra.js` adds the tile to the Home page and the page itself. It shows 12 counts from the live records: citizens, residents, applications received, laws and decrees, petitions, elections called, registered businesses, permits approved, licences issued, border entries this month, places and news items. `/api/stats` returns only numbers, never names. No sign-in is needed.
-- **Document wallet (My documents)**: `extra.js` replaces the My documents page with this version. The page saves a copy of the approved cards (ID, passport, licences) in the browser (`eelam-wallet` in localStorage). If the portal cannot be reached, it shows those saved cards with an "Offline" note. Every card has a **Save image** button that downloads a PNG with the card, QR code and flag. When Apple Wallet or Google Wallet is set up (see below), each card also shows **Add to Apple Wallet** and **Add to Google Wallet** buttons. Only the signed-in owner can get a pass for a document.
-  - Apple Wallet: `/api/wallet/apple?code=` returns a signed `.pkpass` file (pass type store card, flag icon, QR barcode). The Worker builds the pass, the SHA-1 manifest and the detached PKCS#7 signature itself.
-  - Google Wallet: `/api/wallet/google?code=` returns a signed "Save to Google Wallet" link (RS256 JWT) with a generic pass object.
+- **My documents**: `extra.js` replaces the My documents page with this version. The page saves a copy of the approved cards (ID, passport, licences) in the browser (`eelam-wallet` in localStorage). If the portal cannot be reached, it shows those saved cards with an "Offline" note. Every card has a **Save image** button that downloads a PNG with the card, QR code and flag. Apple Wallet and Google Wallet are disabled; `/api/wallet/*` returns 404.
 - **Colour theme**: the Settings section of the account dropdown (Light, Dark or Auto) switches the government pages between light and dark colours. Before sign-in, a round button in the header does the same. The choice is saved on the device (`eelam-theme` in localStorage). With Auto, the portal follows the phone or computer setting. `format.js` adds the toggle and exposes `window.eelamTheme`; `extra.js` adds the Settings section to the account dropdown; the dark and light colour sets live in `extra.css` under `:root[data-theme=dark]` and `:root[data-theme=light]`. The Experience Eelam section keeps its own theme.
 - **Loading screens**: the portal shows a full-screen loading screen until the first page is ready. If loading is slow it says so. Empty sections show a "Loading…" line. The Experience Eelam intro screen stays until the page has loaded, and it comes back on page changes inside the section that take longer than a moment.
 
@@ -69,17 +66,3 @@ This note lists what the Kingdom of Eelam portal does today. It describes the co
 - **Discord-style formatting** (`public/format.js`): used for place descriptions and news bodies. Supports `**bold**`, `*italic*`, `__underline__`, `~~strikethrough~~`, `` `code` ``, code blocks, `> quotes`, `- ` bullet lists, `#`/`##`/`###` headings, `[label](https://link)` links and line breaks. It builds DOM text nodes (no raw HTML) and only accepts http(s) links.
 - POST requests must come from the site's own origin. JSON bodies capped (10000 chars for most routes, 40000 for tourism edits).
 - All feature areas can be turned on or off in settings.
-
-## Wallet setup (optional)
-
-The wallet buttons show only when the matching keys are set. Set them as Worker secrets (GitHub Actions secrets with the same names also work for the deploy workflow, or add them in the Cloudflare dashboard under the `portal` Worker, Settings, Variables and Secrets).
-
-- **Apple Wallet** (`APPLE_PASS_TYPE_ID`, `APPLE_TEAM_ID`, `APPLE_PASS_CERT`, `APPLE_PASS_KEY`):
-  1. In the Apple Developer account make a Pass Type ID (for example `pass.com.eelam.gov`) and download its certificate. Export the certificate and key as PEM text: `APPLE_PASS_CERT` is the certificate PEM (`BEGIN CERTIFICATE`) and `APPLE_PASS_KEY` is the private key PEM (PKCS#8 or PKCS#1).
-  2. `APPLE_PASS_TYPE_ID` is the Pass Type ID and `APPLE_TEAM_ID` is the 10-character Team ID.
-  3. The Worker already includes the Apple WWDR G4 intermediate certificate. To use another one, set `APPLE_WWDR_CERT` (PEM).
-- **Google Wallet** (`GOOGLE_WALLET_ISSUER_ID`, `GOOGLE_WALLET_KEY`):
-  1. In the Google Wallet Console (Google Pay and Wallet API) get the Issuer ID (a long number).
-  2. Make a Google Cloud service account, enable the Google Wallet API, and download its JSON key. Put the Issuer ID in `GOOGLE_WALLET_ISSUER_ID` and the JSON key in `GOOGLE_WALLET_KEY` (the JSON text, or its base64).
-
-The public site URL (`BASE_URL`) is used in pass QR codes and images. The test suite in this repo does not cover the wallet keys; check one pass on a real iPhone (Apple Wallet) and Android (Google Wallet) after setup.
