@@ -13,9 +13,11 @@ const text=(v,max=600)=>{if(typeof v!=='string'||!v.trim()||v.length>max)throw E
 const ua=base=>`DiscordBot (${base}, 1.0)`;
 
 const DEPTS=['citizen','resident','king','immigration','border','revenue','planning','police','electoral','parliament'],FEATURES=['applications','idcards','news','tourism','business','permits','police','driver','boat','air','border','parliament','petitions','elections'];
+const HOOKS=['news','applications','parliament','elections','records'];
 async function config(env){const{results}=await env.DB.prepare('SELECT k,v FROM settings').all(),s=Object.fromEntries(results.map(x=>[x.k,JSON.parse(x.v)]));
- return{guild:s.guild||env.GUILD_ID,roles:{immigration:env.ADMIN_ROLE_IDS||'',...s.roles},features:{applications:true,idcards:true,news:true,tourism:true,business:true,permits:true,police:true,driver:true,boat:true,air:true,border:true,parliament:true,petitions:true,elections:true,...s.features},webhook:s.webhook||'',quorum:3,commentDays:5,voteHours:24,...s.rules}}
-const notify=(cfg,content)=>cfg.webhook?fetch(cfg.webhook,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({content,allowed_mentions:{parse:[]}})}).catch(()=>{}):null;
+ const webhooks=Object.fromEntries(HOOKS.map(k=>[k,s.webhooks?.[k]||s.webhook||'']));
+ return{guild:s.guild||env.GUILD_ID,roles:{immigration:env.ADMIN_ROLE_IDS||'',...s.roles},features:{applications:true,idcards:true,news:true,tourism:true,business:true,permits:true,police:true,driver:true,boat:true,air:true,border:true,parliament:true,petitions:true,elections:true,...s.features},webhooks,quorum:3,commentDays:5,voteHours:24,...s.rules}}
+const notify=(cfg,section,content)=>{const url=cfg.webhooks[section];return url?fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({content,allowed_mentions:{parse:[]}})}).catch(()=>{}):null};
 const log=(env,who,action)=>env.DB.prepare('INSERT INTO audit(at,who,action) VALUES(?,?,?)').bind(Date.now(),who,action).run();
 const manages=async(api,token,guild)=>{const r=await api('/users/@me/guilds',token);if(!r.ok)return false;const g=(await r.json()).find(x=>x.id===guild);return!!g&&(g.owner||(BigInt(g.permissions)&8n)===8n)};
 
@@ -69,7 +71,7 @@ async fetch(q,env){try{
   if(!r.ok||!ct.startsWith('image/'))return send(502,{error:'The photo service did not answer. Try again.'});
   return new Response(r.body,{headers:{'Content-Type':ct,'Cache-Control':'private, max-age=3600'}})}
  if(p==='/api/audit'){if(!manage&&!king)return send(403,{error:'Not allowed'});return send(200,(await DB.prepare('SELECT * FROM audit ORDER BY id DESC LIMIT 200').all()).results)}
- if(p==='/api/settings'&&q.method==='GET'){if(!manage)return send(403,{error:'Server administrators only'});return send(200,{...cfg,webhook:!!cfg.webhook})}
+ if(p==='/api/settings'&&q.method==='GET'){if(!manage)return send(403,{error:'Server administrators only'});return send(200,{...cfg,webhooks:Object.fromEntries(HOOKS.map(k=>[k,!!cfg.webhooks[k]]))})}
  if(p==='/api/apps'&&q.method==='GET'){const all=u.searchParams.get('all')&&admin;
   const{results}=await(all?DB.prepare('SELECT data FROM apps'):DB.prepare('SELECT data FROM apps WHERE who=?').bind(s.id)).all();
   return send(200,results.map(x=>JSON.parse(x.data)))}
@@ -90,22 +92,22 @@ async fetch(q,env){try{
   const guild=String(b.guild).trim();if(!/^\d{15,22}$/.test(guild))throw Error('Server ID should be a long number');
   if(guild!==cfg.guild&&!await manages(api,s.token,guild))throw Error('You must be an administrator of the new server');
   const roles={};for(const d of DEPTS){roles[d]=String(b.roles[d]||'').replace(/\s/g,'');if(!/^(\d{15,22}(,\d{15,22})*)?$/.test(roles[d]))throw Error('Check the role IDs for '+d)}
-  const hook=String(b.webhook||'').trim();if(hook&&!/^https:\/\/discord\.com\/api\/webhooks\/\d+\/[\w-]+$/.test(hook))throw Error('That is not a Discord webhook address');
+  const hooks={};for(const k of HOOKS){const v=String(b.webhooks?.[k]||'').trim();if(v&&!/^https:\/\/discord\.com\/api\/webhooks\/\d+\/[\w-]+$/.test(v))throw Error('Check the webhook address for '+k);hooks[k]=v}
   const rules={};for(const[k,min,max]of[['quorum',1,50],['commentDays',0,30],['voteHours',0,168]]){const n=Number(b.rules?.[k]);if(!Number.isInteger(n)||n<min||n>max)throw Error(`Check ${k}: ${min} to ${max}`);rules[k]=n}
-  await put('rules',rules);await put('guild',guild);await put('roles',roles);await put('features',Object.fromEntries(FEATURES.map(f=>[f,!!b.features[f]])));if(hook||b.removeWebhook)await put('webhook',hook);
+  await put('rules',rules);await put('guild',guild);await put('roles',roles);await put('features',Object.fromEntries(FEATURES.map(f=>[f,!!b.features[f]])));await put('webhooks',Object.fromEntries(HOOKS.map(k=>[k,b.removeWebhooks?'':hooks[k]])));await DB.prepare("DELETE FROM settings WHERE k='webhook'").run();
   await DB.prepare('UPDATE logins SET checked=0').run();await log(env,s.name,'Changed settings');return send(200,{})}
- if(p==='/api/test'){if(!manage)return send(403,{error:'Server administrators only'});const r=await notify(cfg,'Test message from the Eelam government website.');if(!r||!r.ok)throw Error('No message sent. Save a webhook first.');return send(200,{})}
+ if(p==='/api/test'){if(!manage)return send(403,{error:'Server administrators only'});const sent=await Promise.all(HOOKS.map(k=>notify(cfg,k,'Test message from the Eelam government website ('+k+').')));if(!sent.some(r=>r&&r.ok))throw Error('No message sent. Save a webhook first.');return send(200,{})}
  if(p==='/api/news'){if(!king&&!manage)return send(403,{error:'Not allowed'});const title=text(b.title,120);
   const at=await attachment(env,b),body=at.file||at.link?String(b.body||'').slice(0,3000):text(b.body,3000);
   const{meta}=await DB.prepare('INSERT INTO news(title,body,at) VALUES(?,?,?)').bind(title,body,Date.now()).run();
-  if(at.file||at.link)await DB.prepare('INSERT OR REPLACE INTO newsfiles VALUES(?,?,?,?)').bind(meta.last_row_id,at.file||null,at.name||null,at.link||null).run();await log(env,s.name,'Published news: '+title);await notify(cfg,'Government news: '+title+' '+BASE);return send(200,{})}
+  if(at.file||at.link)await DB.prepare('INSERT OR REPLACE INTO newsfiles VALUES(?,?,?,?)').bind(meta.last_row_id,at.file||null,at.name||null,at.link||null).run();await log(env,s.name,'Published news: '+title);await notify(cfg,'news','Government news: '+title+' '+BASE);return send(200,{})}
 
  if(p==='/api/apps'){if(!cfg.features.applications)throw Error('Applications are closed');if(!T[b.type])throw Error('Unknown type');
   const{n}=await DB.prepare("SELECT COUNT(*) AS n FROM apps WHERE who=? AND json_extract(data,'$.status') NOT IN ('Approved','Refused')").bind(s.id).first();
   if(n>=5)throw Error('You already have five open applications');
   const abc='23456789ABCDEFGHJKLMNPQRSTUVWXYZ',code=`EE-${T[b.type][0]}-`+[...crypto.getRandomValues(new Uint8Array(6))].map(x=>abc[x%32]).join('');
   const a={code,who:s.id,discord:s.name,type:b.type,name:text(b.name,80),nation:text(b.nation,80),purpose:text(b.purpose),extra:text(b.extra),status:'Received',sent:Date.now(),history:[]};
-  await DB.prepare('INSERT INTO apps VALUES(?,?,?)').bind(code,s.id,JSON.stringify(a)).run();await notify(cfg,'New application received: '+code);return send(200,{code})}
+  await DB.prepare('INSERT INTO apps VALUES(?,?,?)').bind(code,s.id,JSON.stringify(a)).run();await notify(cfg,'applications','New application received: '+code);return send(200,{code})}
 
  const row=await DB.prepare('SELECT data FROM apps WHERE code=?').bind(String(b.code)).first();
  if(!row)return send(404,{error:'No such application'});
@@ -122,6 +124,6 @@ async fetch(q,env){try{
   if(!['Approved','Refused','More information needed'].includes(b.status))throw Error('Unknown decision');
   const note=b.status==='Approved'?String(b.note||'').slice(0,600):text(b.note),days=T[a.type][1];
   Object.assign(a,{status:b.status,note,decidedAt:Date.now(),decidedBy:s.id,expires:b.status==='Approved'&&days?Date.now()+days*864e5:0});
-  a.history.push({at:a.decidedAt,by:s.name,action:b.status});await save();await log(env,s.name,b.status+': '+a.code);await notify(cfg,'Application '+a.code+': '+b.status);await sync(env,cfg).catch(()=>{});return send(200,{})}
+  a.history.push({at:a.decidedAt,by:s.name,action:b.status});await save();await log(env,s.name,b.status+': '+a.code);await notify(cfg,'applications','Application '+a.code+': '+b.status);await sync(env,cfg).catch(()=>{});return send(200,{})}
  return send(404,{error:'Not found'});
 }catch(e){console.error(e);return send(400,{error:e.message})}}};
