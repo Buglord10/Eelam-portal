@@ -63,7 +63,11 @@ async fetch(q,env){try{
  if(q.method==='POST'&&q.headers.get('origin')!==new URL(BASE).origin)return send(403,{error:'Blocked'});
  if(p.startsWith('/api/tourism/'))return await tourismPost({p,q,u,env,s,DB,cfg,king,manage,send,log});
 
- if(p==='/api/me')return send(200,{id:s.id,name:s.name,admin,king,manage,border:!!(king||has('border')||has('immigration')),desks:['revenue','planning','police'].filter(d=>king||has(d))});
+ if(p==='/api/me'){let mc=null;try{const f=await DB.prepare('SELECT name,edition FROM faces WHERE who=?').bind(s.id).first();if(f)mc={name:f.name,edition:f.edition}}catch{}return send(200,{id:s.id,name:s.name,admin,king,manage,border:!!(king||has('border')||has('immigration')),desks:['revenue','planning','police'].filter(d=>king||has(d)),mc})}
+ if(p==='/api/mc/face'&&q.method==='GET'){const f=await DB.prepare('SELECT name,edition FROM faces WHERE who=?').bind(s.id).first().catch(()=>null);if(!f)return send(404,{error:'No photo'});
+  const r=await fetch('https://api.mcheads.org/head/'+encodeURIComponent((f.edition==='bedrock'?'.':'')+f.name)+'/256'),ct=r.headers.get('content-type')||'';
+  if(!r.ok||!ct.startsWith('image/'))return send(502,{error:'The photo service did not answer. Try again.'});
+  return new Response(r.body,{headers:{'Content-Type':ct,'Cache-Control':'private, max-age=3600'}})}
  if(p==='/api/audit'){if(!manage&&!king)return send(403,{error:'Not allowed'});return send(200,(await DB.prepare('SELECT * FROM audit ORDER BY id DESC LIMIT 200').all()).results)}
  if(p==='/api/settings'&&q.method==='GET'){if(!manage)return send(403,{error:'Server administrators only'});return send(200,{...cfg,webhook:!!cfg.webhook})}
  if(p==='/api/apps'&&q.method==='GET'){const all=u.searchParams.get('all')&&admin;
@@ -74,6 +78,10 @@ async fetch(q,env){try{
  if(q.method!=='POST')return send(404,{error:'Not found'});
  if(p==='/api/upload'){if(!king&&!manage&&!has('parliament'))return send(403,{error:'You cannot upload files'});return await upload({q,u,env,send})}
  const raw=await q.text();if(raw.length>10000)throw Error('Too long');const b=JSON.parse(raw);
+ if(p==='/api/mc'){const edition=b.edition==='bedrock'?'bedrock':'java',name=String(b.name||'').trim();
+  if(!(edition==='bedrock'?/^[A-Za-z0-9_ ]{1,20}$/:/^[A-Za-z0-9_]{1,16}$/).test(name))throw Error(edition==='bedrock'?'Check the Xbox gamertag':'Check the Java name');
+  await DB.prepare('CREATE TABLE IF NOT EXISTS faces(who TEXT PRIMARY KEY,name TEXT,edition TEXT,at INTEGER)').run();
+  await DB.prepare('INSERT OR REPLACE INTO faces VALUES(?,?,?,?)').bind(s.id,name,edition,Date.now()).run();await log(env,s.name,'Changed the player photo');return send(200,{name,edition})}
  const put=(k,v)=>DB.prepare('INSERT OR REPLACE INTO settings VALUES(?,?)').bind(k,JSON.stringify(v)).run();
  if(p.startsWith('/api/bot/'))return await bot({p,b,s,DB,env,cfg,king,manage,send,log});
  if(p.startsWith('/api/records'))return await records({p,q,u,b,s,DB,cfg,has,king,send,text,log,notify,env});
