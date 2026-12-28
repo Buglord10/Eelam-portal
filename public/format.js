@@ -21,11 +21,13 @@
   const dark=(v||(m.matches?'dark':'light'))==='dark',b=document.getElementById('themeBtn');
   if(b){b.textContent=dark?'\u2600':'\u263e';b.setAttribute('aria-label',dark?'Switch to light colours':'Switch to dark colours');b.title=b.getAttribute('aria-label')}
   const tc=document.querySelector('meta[name="theme-color"]');if(tc)tc.content=dark?'#141113':'#8D153A'};
+ const set=v=>{try{if(v==='dark'||v==='light')localStorage.setItem(key,v);else localStorage.removeItem(key)}catch{}apply()};
  const header=document.querySelector('header');
  if(header&&!document.getElementById('themeBtn')){const b=document.createElement('button');b.id='themeBtn';b.type='button';b.className='theme-btn';
-  b.onclick=()=>{const dark=((get()||(m.matches?'dark':'light'))==='dark');try{localStorage.setItem(key,dark?'light':'dark')}catch{}apply()};
+  b.onclick=()=>{const dark=((get()||(m.matches?'dark':'light'))==='dark');set(dark?'light':'dark')};
   const acct=document.getElementById('account');header.insertBefore(b,acct&&acct.parentElement===header?acct:null)}
  if(m.addEventListener)m.addEventListener('change',apply);
+ window.eelamTheme={get,set,apply};
  apply();
 })();
 // Safe Discord-style text formatter. Builds DOM nodes, never raw HTML.

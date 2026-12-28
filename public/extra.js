@@ -29,6 +29,18 @@ const addHomeTile=()=>{const sec=$('home'),h=sec.querySelector('h2');
  pages.home=function(){home0();addHomeTile()};
 }
 addHomeTile();
+// Settings section in the account dropdown: colours (Light, Dark or Auto).
+const THEME_OPTS=[['light','Light'],['dark','Dark'],['','Auto']];
+function syncThemeSeg(){const cur=window.eelamTheme?window.eelamTheme.get():'';for(const b of document.querySelectorAll('.acct-seg button'))b.setAttribute('aria-checked',String(b.dataset.v===cur))}
+function addMenuSettings(menu){
+ if(!menu||menu.querySelector('.acct-set'))return;
+ const seg=el('div',{className:'acct-seg',role:'group','aria-label':'Colours'});
+ for(const [v,l] of THEME_OPTS)seg.append(el('button',{type:'button',role:'menuitemradio','aria-checked':'false','data-v':v,onclick:e=>{e.stopPropagation();if(window.eelamTheme)window.eelamTheme.set(v);syncThemeSeg()}},l));
+ menu.append(el('div',{className:'acct-set',role:'group','aria-label':'Settings'},el('span',{className:'acct-set-h'},'Settings'),el('span',{className:'acct-set-row'},'Colours'),seg));
+ syncThemeSeg()}
+function menuSettings(){const menu=document.querySelector('#account .acct-menu'),tb=$('themeBtn');
+ if(menu){addMenuSettings(menu);if(tb)tb.hidden=true}else if(tb)tb.hidden=false}
+if($('account')){new MutationObserver(menuSettings).observe($('account'),{childList:true,subtree:true});menuSettings()}
 pages.cards=async function cards(){
  const out=[],L={driver:'Driver licence',boat:'Boat licence',air:'Air licence'};let saved=null,offline=false,wal={apple:false,google:false},recs;
  const store=(apps,rs)=>{try{localStorage.setItem('eelam-wallet',JSON.stringify({at:Date.now(),apps:apps.map(a=>({status:'Approved',type:a.type,name:a.name,code:a.code,decidedAt:a.decidedAt,expires:a.expires,passportUntil:a.passportUntil})),recs:rs.map(r=>({status:'Approved',kind:r.kind,code:r.code,decidedAt:r.decidedAt,sent:r.sent,fields:{title:r.fields.title,lclass:r.fields.lclass||''}}))}))}catch{}};
