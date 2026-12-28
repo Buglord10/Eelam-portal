@@ -1,4 +1,4 @@
-// Extra pages: public statistics and the document wallet.
+// Extra pages: public statistics and the My documents page.
 // Loaded after gov.js. It adds the Statistics page and extends My documents.
 if(!$('stats')){const m=document.querySelector('main');m&&m.append(el('section',{id:'stats',hidden:true}))}
 if(!ids.includes('stats'))ids.push('stats');
@@ -42,15 +42,13 @@ function menuSettings(){const menu=document.querySelector('#account .acct-menu')
  if(menu){addMenuSettings(menu);if(tb)tb.hidden=true}else if(tb)tb.hidden=false}
 if($('account')){new MutationObserver(menuSettings).observe($('account'),{childList:true,subtree:true});menuSettings()}
 pages.cards=async function cards(){
- const out=[],L={driver:'Driver licence',boat:'Boat licence',air:'Air licence'};let saved=null,offline=false,wal={apple:false,google:false},recs;
+ const out=[],L={driver:'Driver licence',boat:'Boat licence',air:'Air licence'};let saved=null,offline=false,recs;
  const store=(apps,rs)=>{try{localStorage.setItem('eelam-wallet',JSON.stringify({at:Date.now(),apps:apps.map(a=>({status:'Approved',type:a.type,name:a.name,code:a.code,decidedAt:a.decidedAt,expires:a.expires,passportUntil:a.passportUntil})),recs:rs.map(r=>({status:'Approved',kind:r.kind,code:r.code,decidedAt:r.decidedAt,sent:r.sent,fields:{title:r.fields.title,lclass:r.fields.lclass||''}}))}))}catch{}};
- try{await load();recs=await call('/api/records');store(list.filter(x=>x.status==='Approved'),recs.filter(x=>x.status==='Approved'&&L[x.kind]));wal=await call('/api/wallet/status').catch(()=>({apple:false,google:false}))}
+ try{await load();recs=await call('/api/records');store(list.filter(x=>x.status==='Approved'),recs.filter(x=>x.status==='Approved'&&L[x.kind]))}
  catch(e){offline=true;try{saved=JSON.parse(localStorage.getItem('eelam-wallet')||'null')}catch{}if(!saved)throw e;list=saved.apps||[];recs=saved.recs||[]}
  const make=(title,name,code,until,extra)=>{const qr=qrcode(0,'M');qr.addData(location.origin+'/?check='+code);qr.make();
   const c=el('div',{className:'card'},el('div',{className:'doc-head'},el('img',{src:document.querySelector('header img').src,alt:'National flag of Eelam',className:'doc-flag'}),el('div',{className:'seal','aria-hidden':'true'},'EELAM')),el('div',{className:'doc-main'},el('div',{className:'doc-info'},el('strong',{},'Kingdom of Eelam: '+title),el('div',{},name),extra&&el('div',{},extra),el('div',{className:'code'},code),el('div',{},`Issued ${day(until.at)}`+(until.until?`, expires ${day(until.until)}`:''))),el('div',{className:'doc-qr'},el('img',{src:qr.createDataURL(5),alt:'Verification code'}),el('span',{},'Scan to verify'))));
   const acts=el('div',{className:'doc-btns'},button('Save image',()=>saveCardImage(title,name,code,until,extra)));
-  if(!offline&&wal.apple)acts.append(el('a',{className:'wbtn apple',href:'/api/wallet/apple?code='+encodeURIComponent(code)},'Add to Apple Wallet'));
-  if(!offline&&wal.google)acts.append(button('Add to Google Wallet',async()=>{const w=window.open('','_blank');try{const j=await call('/api/wallet/google?code='+encodeURIComponent(code));if(w)w.location=j.url;else location.href=j.url}catch(e){if(w)w.close();throw e}},'wbtn google'));
   c.append(acts);return c};
  for(const a of list.filter(x=>x.status==='Approved')){
   out.push(make(a.type==='citizen'?'National identity card':T[a.type][0],a.name,a.code,{at:a.decidedAt,until:a.expires}));

@@ -1,4 +1,4 @@
-/* Extra styles: colour theme switch, public statistics, document wallet buttons. */
+/* Extra styles: colour theme switch, public statistics, My documents buttons. */
 :root[data-theme=dark]{color-scheme:dark;--bg:#141113;--card:#1f1b1d;--tx:#f2eeeb;--mu:#b3abae;--ln:#372f33;--hd:#ff9db7;--green:#3fa375;--ac:#1f7a55;--on:#fff;--bar-burgundy:#b0325c;
 --pill-green-bg:#163224;--pill-green-tx:#8fe0b8;--pill-green-ln:#2f8a63;
 --pill-red-bg:#3a1f29;--pill-red-tx:#ffb3c6;--pill-red-ln:#a83a5c;
@@ -30,8 +30,6 @@
 .stat b{font:600 32px/1.1 'Crimson Text',serif;color:var(--hd);font-variant-numeric:tabular-nums}
 .stat-l{font-weight:700;font-size:15px}
 
-/* document wallet buttons */
+/* My documents buttons */
 .doc-btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
 .doc-btns button,.doc-btns a{flex:0 1 auto;display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:42px;padding:9px 14px;border-radius:999px;font-weight:600;font-size:14px;text-decoration:none;cursor:pointer}
-.doc-btns .wbtn.apple{background:#000;border:1px solid #000;color:#fff}
-.doc-btns .wbtn.google{background:#fff;border:1px solid #c9c5bd;color:#1f1f1f}
