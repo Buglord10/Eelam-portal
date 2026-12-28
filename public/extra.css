@@ -14,6 +14,16 @@
 .theme-btn:hover{border-color:var(--green)}
 @media(max-width:480px){.theme-btn{width:38px;height:38px;min-height:38px;font-size:16px}.acct-btn{max-width:126px}.acct-name{max-width:62px}}
 
+/* settings section in the account dropdown */
+.acct-menu{min-width:232px}
+.acct-set{border-top:1px solid var(--ln);margin-top:6px;padding-top:8px}
+.acct-set-h{display:block;padding:4px 12px 2px;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--mu)}
+.acct-set-row{display:block;padding:6px 12px 2px;font-size:13.5px;color:var(--mu)}
+.acct-menu .acct-seg{display:flex;gap:4px;padding:4px 8px 6px}
+.acct-menu .acct-seg button{display:inline-flex;flex:1 1 0;width:auto;justify-content:center;text-align:center;border:1px solid var(--ln);border-radius:10px;padding:9px 6px;min-height:40px;font-weight:600;font-size:13.5px;color:var(--tx)}
+.acct-menu .acct-seg button:hover{border-color:var(--green);background:none;color:var(--tx)}
+.acct-menu .acct-seg button[aria-checked=true],.acct-menu .acct-seg button[aria-checked=true]:hover{background:var(--ac);border-color:var(--ac);color:var(--on)}
+
 /* public statistics */
 .stats-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin:14px 0}
 .stat{display:flex;flex-direction:column;gap:2px;background:var(--card);border:1px solid var(--ln);border-top:4px solid var(--gold);border-radius:16px;padding:14px 16px;animation:riseIn .32s cubic-bezier(.22,.8,.3,1) both}
