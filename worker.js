@@ -5,6 +5,8 @@ import{election}from'./election.js';
 import{bot,sync}from'./bot.js';
 import{upload,download,attachment}from'./files.js';
 import{tourismList,tourismImage,tourismPost}from'./tourism.js';
+import{stats}from'./stats.js';
+import{wallet}from'./wallet.js';
 const T={visitor:['VIS',14],business:['VIS',30],diplomatic:['VIS',180],work:['WRK',90],resident:['RES',90],citizen:['CIT',0]};
 const hex=n=>[...crypto.getRandomValues(new Uint8Array(n))].map(x=>x.toString(16).padStart(2,'0')).join('');
 const send=(code,body)=>Response.json(body,{status:code,headers:{'Cache-Control':'no-store'}});
@@ -48,6 +50,7 @@ async fetch(q,env){try{
 
  if(p==='/api/tourism'&&q.method==='GET')return await tourismList({u,DB,cfg,send});
  if(p==='/api/public'){const news=cfg.features.news?(await DB.prepare('SELECT news.*,f.file,f.name,f.link FROM news LEFT JOIN newsfiles f ON f.news=news.id ORDER BY at DESC LIMIT 20').all()).results:[];return send(200,{news,features:cfg.features})}
+ if(p==='/api/stats'&&q.method==='GET')return await stats({DB,send});
  if(p==='/api/check'){const full=String(u.searchParams.get('code')).toUpperCase().trim(),passport=full.endsWith('-P'),code=passport?full.slice(0,-2):full;
   const row=await DB.prepare('SELECT data FROM apps WHERE code=?').bind(code).first(),a=row&&JSON.parse(row.data);
   const until=a&&(passport?a.passportUntil:a.expires),valid=!!a&&a.status==='Approved'&&(passport?until>Date.now():!until||until>Date.now());
@@ -61,6 +64,7 @@ async fetch(q,env){try{
  if(p.startsWith('/api/tourism/'))return await tourismPost({p,q,u,env,s,DB,cfg,king,manage,send,log});
 
  if(p==='/api/me')return send(200,{id:s.id,name:s.name,admin,king,manage,border:!!(king||has('border')||has('immigration')),desks:['revenue','planning','police'].filter(d=>king||has(d))});
+ if(p==='/api/wallet/status'||p.startsWith('/api/wallet/'))return await wallet({p,q,u,s,DB,env,BASE,send});
  if(p==='/api/audit'){if(!manage&&!king)return send(403,{error:'Not allowed'});return send(200,(await DB.prepare('SELECT * FROM audit ORDER BY id DESC LIMIT 200').all()).results)}
  if(p==='/api/settings'&&q.method==='GET'){if(!manage)return send(403,{error:'Server administrators only'});return send(200,{...cfg,webhook:!!cfg.webhook})}
  if(p==='/api/apps'&&q.method==='GET'){const all=u.searchParams.get('all')&&admin;
