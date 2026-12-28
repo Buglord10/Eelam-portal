@@ -9,7 +9,24 @@
  add('link',{rel:'manifest',href:'/manifest.webmanifest'},'link[rel="manifest"]');
  add('link',{rel:'apple-touch-icon',sizes:'180x180',href:'/apple-touch-icon.png'},'link[rel="apple-touch-icon"]');
  add('link',{rel:'icon',type:'image/png',sizes:'192x192',href:'/icons/icon-192.png'},'link[rel="icon"]');
+ add('link',{rel:'stylesheet',href:'/extra.css'},'link[rel="stylesheet"][href="/extra.css"]');
+ if(document.readyState==='loading')document.write('<scr'+'ipt src="/extra.js"><\/scr'+'ipt>');else{const s=document.createElement('script');s.src='/extra.js';document.head.append(s)}
  if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{});
+})();
+// Colour theme: light or dark for the whole portal. The choice is saved on the device.
+(function(){
+ const root=document.documentElement,key='eelam-theme',m=window.matchMedia?matchMedia('(prefers-color-scheme: dark)'):{matches:false};
+ const get=()=>{try{const v=localStorage.getItem(key);return v==='dark'||v==='light'?v:''}catch{return ''}};
+ const apply=()=>{const v=get();if(v)root.dataset.theme=v;else delete root.dataset.theme;
+  const dark=(v||(m.matches?'dark':'light'))==='dark',b=document.getElementById('themeBtn');
+  if(b){b.textContent=dark?'\u2600':'\u263e';b.setAttribute('aria-label',dark?'Switch to light colours':'Switch to dark colours');b.title=b.getAttribute('aria-label')}
+  const tc=document.querySelector('meta[name="theme-color"]');if(tc)tc.content=dark?'#141113':'#8D153A'};
+ const header=document.querySelector('header');
+ if(header&&!document.getElementById('themeBtn')){const b=document.createElement('button');b.id='themeBtn';b.type='button';b.className='theme-btn';
+  b.onclick=()=>{const dark=((get()||(m.matches?'dark':'light'))==='dark');try{localStorage.setItem(key,dark?'light':'dark')}catch{}apply()};
+  const acct=document.getElementById('account');header.insertBefore(b,acct&&acct.parentElement===header?acct:null)}
+ if(m.addEventListener)m.addEventListener('change',apply);
+ apply();
 })();
 // Safe Discord-style text formatter. Builds DOM nodes, never raw HTML.
 (function(){
