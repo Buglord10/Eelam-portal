@@ -19,13 +19,13 @@ export async function law({p,q,u,s,DB,cfg,has,king,send,text,log,notify,env,BASE
  const enact=async(type,title,body,at)=>{const year=new Date().getFullYear(),n=(await one("SELECT COUNT(*) AS n FROM docs WHERE kind='law' AND json_extract(data,'$.type')=?",type)).n+1;
   await save({code:rand('LAW'),kind:'law',type,number:`${type} ${n} of ${year}`,title,body,...at,at:now})};
  if(act==='new'){if(!on(b.kind))throw Error('This is closed');const title=text(b.title,150),at=b.kind==='petition'?{}:await attachment(env,b),body=at.file||at.link?String(b.body||'').slice(0,6000):text(b.body,6000);
-  if(b.kind==='law'){if(!king)return deny();await enact('Decree',title,body,at);await log(env,s.name,'Royal Decree: '+title);await notify(cfg,'New Royal Decree: '+title);return send(200,{})}
+  if(b.kind==='law'){if(!king)return deny();await enact('Decree',title,body,at);await log(env,s.name,'Royal Decree: '+title);await notify(cfg,'parliament','New Royal Decree: '+title);return send(200,{})}
   if(b.kind==='bill'){if(!member&&!king)return deny()}else{if(!citizen)throw Error('Only citizens can start a petition');
    if((await one("SELECT COUNT(*) AS n FROM docs WHERE kind='petition' AND json_extract(data,'$.who')=? AND json_extract(data,'$.status')!='Answered'",s.id)).n>=2)throw Error('You already have two open petitions')}
   const d={code:rand(b.kind==='bill'?'BIL':'PET'),kind:b.kind,title,body,...at,by:s.name,who:s.id,at:now,since:now,status:b.kind==='bill'?'First reading':'Open'};
-  await save(d);await notify(cfg,(b.kind==='bill'?'New Bill: ':'New petition: ')+title);return send(200,{})}
+  await save(d);await notify(cfg,'parliament',(b.kind==='bill'?'New Bill: ':'New petition: ')+title);return send(200,{})}
  const row=await one('SELECT data FROM docs WHERE code=?',String(b.code));if(!row)return send(404,{error:'Not found'});const d=JSON.parse(row.data);if(!on(d.kind))throw Error('This is closed');
- const move=async status=>{d.status=status;d.since=now;await save(d);await log(env,s.name,d.code+': '+status);await notify(cfg,d.title+': '+status)};
+ const move=async status=>{d.status=status;d.since=now;await save(d);await log(env,s.name,d.code+': '+status);await notify(cfg,'parliament',d.title+': '+status)};
  if(act==='comment'){if(d.kind!=='bill'||!['First reading','Debate'].includes(d.status))throw Error('Comments are closed');if(!member&&!citizen&&!king)throw Error('Only citizens and Members can comment');
   if((await one('SELECT COUNT(*) AS n FROM talk WHERE code=? AND who=?',d.code,s.id)).n>=20)throw Error('Comment limit reached');
   await DB.prepare('INSERT INTO talk(code,who,name,body,at) VALUES(?,?,?,?,?)').bind(d.code,s.id,s.name,text(b.body,1000),now).run();return send(200,{})}

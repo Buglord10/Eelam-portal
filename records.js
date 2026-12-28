@@ -16,7 +16,7 @@ export async function records({p,q,u,b,s,DB,cfg,has,king,send,text,log,notify,en
   if(n>=5)throw Error('You already have five of these waiting');
   const abc='23456789ABCDEFGHJKLMNPQRSTUVWXYZ',code=`EE-${k.prefix}-`+[...crypto.getRandomValues(new Uint8Array(6))].map(x=>abc[x%32]).join('');
   const a={code,kind:b.kind,who:s.id,discord:s.name,status:'Received',sent:Date.now(),fields:Object.fromEntries(k.fields.map(f=>[f,text(b[f],f==='detail'?1500:200)])),history:[]};
-  await DB.prepare('INSERT INTO records VALUES(?,?,?,?)').bind(code,b.kind,s.id,JSON.stringify(a)).run();await notify(cfg,'New '+b.kind+' submission: '+code);return send(200,{code})}
+  await DB.prepare('INSERT INTO records VALUES(?,?,?,?)').bind(code,b.kind,s.id,JSON.stringify(a)).run();await notify(cfg,'records','New '+b.kind+' submission: '+code);return send(200,{code})}
  const row=await DB.prepare('SELECT data FROM records WHERE code=?').bind(String(b.code)).first();if(!row)return send(404,{error:'Not found'});
  const a=JSON.parse(row.data),k=KINDS[a.kind],now=Date.now();
  const save=async action=>{a.history.push({at:now,by:s.name,action});await DB.prepare('UPDATE records SET data=? WHERE code=?').bind(JSON.stringify(a),a.code).run()};
@@ -30,5 +30,5 @@ export async function records({p,q,u,b,s,DB,cfg,has,king,send,text,log,notify,en
   if(!k.statuses.includes(b.status))throw Error('Unknown decision');
   const note=b.status===k.good?String(b.note||'').slice(0,600):text(b.note);
   Object.assign(a,{status:b.status,note,decidedAt:now,decidedBy:s.id});await save(b.status);
-  await log(env,s.name,b.status+': '+a.code);await notify(cfg,a.code+': '+b.status);return send(200,{})}
+  await log(env,s.name,b.status+': '+a.code);await notify(cfg,'records',a.code+': '+b.status);return send(200,{})}
  return send(404,{error:'Not found'})}

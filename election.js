@@ -15,7 +15,7 @@ export async function election({p,q,s,DB,cfg,has,king,send,text,log,notify,env,B
  if(!s)return send(401,{error:'Sign in first'});
  if(q.headers.get('origin')!==new URL(BASE).origin)return send(403,{error:'Blocked'});
  const raw=await q.text();if(raw.length>5000)throw Error('Too long');const b=JSON.parse(raw),act=p.split('/').pop(),now=Date.now(),deny=()=>send(403,{error:'You do not have permission'});
- const announce=async(d,msg)=>{await log(env,s.name,d.code+': '+msg);await notify(cfg,d.title+': '+msg+' '+BASE)};
+ const announce=async(d,msg)=>{await log(env,s.name,d.code+': '+msg);await notify(cfg,'elections',d.title+': '+msg+' '+BASE)};
  if(act==='call'){if(!officer)return deny();
   if((await list()).some(d=>d.status!=='Certified'))throw Error('An election is already running');
   const days=['nominations','campaign','voting'].map(k=>{const n=Number(b[k]);if(!Number.isInteger(n)||n<0||n>30)throw Error('Each period is 0 to 30 days');return n});
