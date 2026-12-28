@@ -1,0 +1,51 @@
+// Extra pages: public statistics and the document wallet.
+// Loaded after gov.js. It adds the Statistics page and extends My documents.
+if(!$('stats')){const m=document.querySelector('main');m&&m.append(el('section',{id:'stats',hidden:true}))}
+if(!ids.includes('stats'))ids.push('stats');
+function saveCardImage(title,name,code,until,extra){
+ const qr=qrcode(0,'M');qr.addData(location.origin+'/?check='+code);qr.make();
+ const load=src=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=src});
+ return Promise.all([load(qr.createDataURL(8)),load(document.querySelector('header img').src)]).then(([q,f])=>{
+  const W=1000,H=660,cv=document.createElement('canvas');cv.width=W;cv.height=H;const g=cv.getContext('2d');
+  g.fillStyle='#fff';g.fillRect(0,0,W,H);g.strokeStyle='#d9a91f';g.lineWidth=10;g.strokeRect(22,22,W-44,H-44);g.lineWidth=2;g.strokeRect(38,38,W-76,H-76);
+  const fw=Math.min(300,f.naturalWidth*(84/f.naturalHeight));g.drawImage(f,64,64,fw,84);
+  g.fillStyle='#8D153A';g.font='600 30px Georgia,serif';g.textAlign='right';g.fillText('EELAM',W-64,110);g.textAlign='left';
+  g.fillStyle='#222';g.font='600 34px Georgia,serif';g.fillText('Kingdom of Eelam: '+title,64,215,620);
+  g.font='32px "Source Sans 3",Arial,sans-serif';g.fillText(name,64,272,620);
+  if(extra){g.font='26px "Source Sans 3",Arial,sans-serif';g.fillText(extra,64,318,620)}
+  g.strokeStyle='#e7e3d9';g.lineWidth=2;g.beginPath();g.moveTo(64,350);g.lineTo(W-64,350);g.stroke();
+  g.fillStyle='#8D153A';g.font='700 36px "Source Sans 3",Arial,sans-serif';g.fillText(code,64,410,620);
+  g.fillStyle='#222';g.font='24px "Source Sans 3",Arial,sans-serif';g.fillText('Issued '+day(until.at)+(until.until?', expires '+day(until.until):''),64,460,620);
+  g.fillStyle='#6b6d75';g.font='22px "Source Sans 3",Arial,sans-serif';g.textAlign='center';g.fillText('Scan to verify',W-180,630);g.textAlign='left';
+  g.drawImage(q,W-290,400,220,220);
+  cv.toBlob(b=>{if(!b){say('Could not make the image.');return}const u=URL.createObjectURL(b),a=el('a',{href:u,download:code+'.png'});document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),5000);say('Saved '+code+'.png')},'image/png');
+ });
+}
+
+const addHomeTile=()=>{const sec=$('home'),h=sec.querySelector('h2');
+ if(h&&!sec.querySelector('.stats-link'))sec.insertBefore(el('button',{type:'button',className:'link stats-link',onclick:()=>{tab='stats';say('');draw();scrollTo(0,0)}},'Government in numbers',el('span',{},'Public counts of citizens, laws, permits and border crossings')),h)};
+{
+ const home0=pages.home;
+ pages.home=function(){home0();addHomeTile()};
+}
+addHomeTile();
+pages.cards=async function cards(){
+ const out=[],L={driver:'Driver licence',boat:'Boat licence',air:'Air licence'};let saved=null,offline=false,wal={apple:false,google:false},recs;
+ const store=(apps,rs)=>{try{localStorage.setItem('eelam-wallet',JSON.stringify({at:Date.now(),apps:apps.map(a=>({status:'Approved',type:a.type,name:a.name,code:a.code,decidedAt:a.decidedAt,expires:a.expires,passportUntil:a.passportUntil})),recs:rs.map(r=>({status:'Approved',kind:r.kind,code:r.code,decidedAt:r.decidedAt,sent:r.sent,fields:{title:r.fields.title,lclass:r.fields.lclass||''}}))}))}catch{}};
+ try{await load();recs=await call('/api/records');store(list.filter(x=>x.status==='Approved'),recs.filter(x=>x.status==='Approved'&&L[x.kind]));wal=await call('/api/wallet/status').catch(()=>({apple:false,google:false}))}
+ catch(e){offline=true;try{saved=JSON.parse(localStorage.getItem('eelam-wallet')||'null')}catch{}if(!saved)throw e;list=saved.apps||[];recs=saved.recs||[]}
+ const make=(title,name,code,until,extra)=>{const qr=qrcode(0,'M');qr.addData(location.origin+'/?check='+code);qr.make();
+  const c=el('div',{className:'card'},el('div',{className:'doc-head'},el('img',{src:document.querySelector('header img').src,alt:'National flag of Eelam',className:'doc-flag'}),el('div',{className:'seal','aria-hidden':'true'},'EELAM')),el('div',{className:'doc-main'},el('div',{className:'doc-info'},el('strong',{},'Kingdom of Eelam: '+title),el('div',{},name),extra&&el('div',{},extra),el('div',{className:'code'},code),el('div',{},`Issued ${day(until.at)}`+(until.until?`, expires ${day(until.until)}`:''))),el('div',{className:'doc-qr'},el('img',{src:qr.createDataURL(5),alt:'Verification code'}),el('span',{},'Scan to verify'))));
+  const acts=el('div',{className:'doc-btns'},button('Save image',()=>saveCardImage(title,name,code,until,extra)));
+  if(!offline&&wal.apple)acts.append(el('a',{className:'wbtn apple',href:'/api/wallet/apple?code='+encodeURIComponent(code)},'Add to Apple Wallet'));
+  if(!offline&&wal.google)acts.append(button('Add to Google Wallet',async()=>{const w=window.open('','_blank');try{const j=await call('/api/wallet/google?code='+encodeURIComponent(code));if(w)w.location=j.url;else location.href=j.url}catch(e){if(w)w.close();throw e}},'wbtn google'));
+  c.append(acts);return c};
+ for(const a of list.filter(x=>x.status==='Approved')){
+  out.push(make(a.type==='citizen'?'National identity card':T[a.type][0],a.name,a.code,{at:a.decidedAt,until:a.expires}));
+  if(a.type==='citizen'){if(a.passportUntil>Date.now())out.push(make('Passport',a.name,a.code+'-P',{at:a.decidedAt,until:a.passportUntil}));else if(!offline)out.push(button('Issue my passport',async()=>{await call('/api/passport',{code:a.code});await pages.cards()}))}
+ }
+ for(const r of recs.filter(x=>x.status==='Approved'&&L[x.kind]))out.push(make(L[r.kind],r.fields.title,r.code,{at:r.decidedAt||r.sent},r.fields.lclass&&('Class: '+r.fields.lclass)));
+ const docs=out.filter(Boolean);
+ head('cards','My documents',...(offline?[el('p',{className:'mu'},'Offline. Showing the documents saved on this device'+(saved&&saved.at?' on '+day(saved.at):'')+'.')]:[]),...(docs.length?[...docs,...(offline?[]:[button('Print or save as PDF',()=>print())])]:[el('p',{},'Documents appear here once an application or licence is approved.')]))};
+pages.stats=async function stats(){const s=await call('/api/stats'),tiles=[['Citizens','citizens','Approved citizenship applications'],['Residents','residents','Approved resident permits'],['Applications received','applications','All visa, permit and citizenship applications'],['Laws and decrees','laws','Acts and Royal Decrees in the register'],['Petitions','petitions','Started by citizens'],['Elections called','elections','All elections so far'],['Registered businesses','businesses','Approved business registrations'],['Permits approved','permits','Land claims and building permits'],['Licences issued','licences','Driver, boat and air licences'],['Border entries this month','crossings','Entries logged this calendar month'],['Places in Experience Eelam','places','Places in the tourism guide'],['News items','news','Government announcements']];
+ head('stats','Government in numbers',el('p',{className:'mu'},'Public counts from the live records. No names or personal details are shown.'),el('div',{className:'stats-grid'},...tiles.map(([label,k,note])=>el('div',{className:'stat'},el('b',{},Number(s[k]||0).toLocaleString('en-GB')),el('span',{className:'stat-l'},label),el('span',{className:'mu'},note)))))};
